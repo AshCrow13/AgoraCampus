@@ -1,5 +1,7 @@
 import {
+  assemblyCheckInSchema,
   castVoteSchema,
+  createAssemblySchema,
   createElectionSchema,
   createOrganizationSchema,
   healthResponseSchema,
@@ -59,5 +61,14 @@ describe('web utils and shared contract', () => {
       }).success,
     ).toBe(true);
     expect(castVoteSchema.safeParse({ optionId: 'opt-1' }).success).toBe(true);
+    expect(
+      createAssemblySchema.safeParse({
+        title: 'Asamblea General',
+        scheduledAt: '2026-12-01T18:00:00.000Z',
+        quorumPercentage: 30,
+        qrRotationSeconds: 30,
+      }).success,
+    ).toBe(true);
+    expect(assemblyCheckInSchema.safeParse({ token: 'v1.asm.1.abcdef123456' }).success).toBe(true);
   });
 });

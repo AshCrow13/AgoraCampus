@@ -5,6 +5,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 
+import { AssembliesModule } from './assemblies/assemblies.module';
 import { AuthModule } from './auth/auth.module';
 import { type EnvConfig, validateEnv } from './config/env.schema';
 import { ElectionsModule } from './elections/elections.module';
@@ -71,6 +72,7 @@ import { StorageModule } from './storage/storage.module';
     AuthModule,
     OrganizationsModule,
     ElectionsModule,
+    AssembliesModule,
   ],
   providers: [
     {

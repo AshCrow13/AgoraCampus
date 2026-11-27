@@ -1,4 +1,12 @@
-import { ElectionStatus, IdentifierType, OrgRole, PrismaClient } from '@prisma/client';
+import { randomBytes } from 'node:crypto';
+
+import {
+  AssemblyStatus,
+  ElectionStatus,
+  IdentifierType,
+  OrgRole,
+  PrismaClient,
+} from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -270,7 +278,58 @@ async function seed(): Promise<void> {
     }
   }
 
-  console.log('Seed completed: 2 CEE organizations, 6 careers, 6 demo users, demo elections.');
+  const demoAssemblies = [
+    {
+      organizationId: ceeInf.id,
+      createdByUserId: userIdByEmail.get('presidencia@alumnos.uach.cl')!,
+      title: 'Asamblea General Ordinaria — Primer Semestre 2026',
+      description:
+        'Asamblea resolutiva con verificación de asistencia por QR dinámico HMAC y quórum en vivo.',
+      location: 'Auditorio Edificio Nahmías',
+      quorumPercentage: 30,
+      qrRotationSeconds: 30,
+    },
+    {
+      organizationId: ceeMed.id,
+      createdByUserId: userIdByEmail.get('directiva@med.usur.edu')!,
+      title: 'Asamblea Extraordinaria — Calendario Clínico 2026',
+      description: 'Revisión de cupos clínicos y votación de acuerdos en sala.',
+      location: 'Aula Magna Facultad de Medicina',
+      quorumPercentage: 40,
+      qrRotationSeconds: 30,
+    },
+  ];
+
+  for (const demoAssembly of demoAssemblies) {
+    const existing = await prisma.assembly.findFirst({
+      where: {
+        organizationId: demoAssembly.organizationId,
+        title: demoAssembly.title,
+      },
+    });
+
+    if (!existing) {
+      await prisma.assembly.create({
+        data: {
+          organizationId: demoAssembly.organizationId,
+          createdByUserId: demoAssembly.createdByUserId,
+          title: demoAssembly.title,
+          description: demoAssembly.description,
+          location: demoAssembly.location,
+          status: AssemblyStatus.OPEN,
+          scheduledAt: new Date(now - 30 * 60 * 1000),
+          openedAt: new Date(now - 25 * 60 * 1000),
+          quorumPercentage: demoAssembly.quorumPercentage,
+          qrRotationSeconds: demoAssembly.qrRotationSeconds,
+          qrSecret: randomBytes(32).toString('hex'),
+        },
+      });
+    }
+  }
+
+  console.log(
+    'Seed completed: 2 CEE organizations, 6 careers, 6 demo users, demo elections and assemblies.',
+  );
 }
 
 seed()

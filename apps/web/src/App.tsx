@@ -4,6 +4,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 
 import { AppLayout } from '@/components/layout/AppLayout';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
+import { AssembliesPage } from '@/pages/AssembliesPage';
+import { AssemblyDetailPage } from '@/pages/AssemblyDetailPage';
 import { CareersPage } from '@/pages/CareersPage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { ElectionDetailPage } from '@/pages/ElectionDetailPage';
@@ -67,6 +69,8 @@ export function App() {
             <Route index element={<DashboardPage />} />
             <Route path="elections" element={<ElectionsPage />} />
             <Route path="elections/:electionId" element={<ElectionDetailPage />} />
+            <Route path="assemblies" element={<AssembliesPage />} />
+            <Route path="assemblies/:assemblyId" element={<AssemblyDetailPage />} />
             <Route path="careers" element={<CareersPage />} />
             <Route
               path="members"

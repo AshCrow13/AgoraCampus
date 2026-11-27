@@ -123,8 +123,8 @@ pnpm dev
 
 - **Hito 0 (Completado):** Estructura base del monorepo, Docker Compose, `@agora/shared`, esqueleto NestJS + Prisma + Swagger + Healthcheck, React + Vite + Tailwind + shadcn/ui, ADRs y CI.
 - **Hito 1 (Completado):** Auth (Access JWT + Refresh Token rotativo en cookie `HttpOnly` con detección de reuso), multi-tenancy (`TenantGuard`), RBAC (`RolesGuard`), gestión de organizaciones/carreras/miembros, migración inicial y seed con 2 CEE + botones de acceso rápido Demo.
-- **Hito 2 (Actual):** Votaciones con voto secreto auditable (`VotingReceipt` separado de `Ballot` en transacción atómica), cierre automático con delayed jobs BullMQ y actas PDF con hash SHA-256 en S3/MinIO.
-- **Hito 3:** Asambleas y asistencia mediante QR dinámico rotativo (HMAC) y quórum en tiempo real vía Socket.IO.
+- **Hito 2 (Completado):** Votaciones con voto secreto auditable (`VotingReceipt` separado de `Ballot` en transacción atómica), cierre automático con delayed jobs BullMQ y actas PDF con hash SHA-256 en S3/MinIO.
+- **Hito 3 (Actual):** Asambleas y asistencia mediante QR dinámico rotativo (HMAC-SHA256) y quórum en tiempo real vía Socket.IO.
 - **Hito 4:** Actividades, gestión documental (S3/MinIO + Sharp + presigned URLs), feedback anónimo real, `AuditLog` y envío de correos en lote vía BullMQ.
 - **Hito 5:** Dashboard analítico con Recharts, cobertura de tests (unitarios, integración y E2E), ADRs completos y despliegue en vivo.
 

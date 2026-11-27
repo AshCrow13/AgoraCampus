@@ -1,8 +1,13 @@
 import {
+  type AssemblyCheckInResponse,
+  type AssemblyDetail,
+  type AssemblyQrToken,
+  type AssemblySummary,
   type AuthResponse,
   authResponseSchema,
   type AuthUser,
   type CareerSummary,
+  type CreateAssemblyInput,
   type CreateCareerInput,
   type CreateElectionInput,
   type CreateOrganizationInput,
@@ -368,4 +373,69 @@ export async function downloadElectionMinutesPdf(
     filename: `acta-${electionId}.pdf`,
     sha256,
   };
+}
+
+export async function fetchAssemblies(organizationId: string): Promise<AssemblySummary[]> {
+  return apiFetch<AssemblySummary[]>(`/organizations/${organizationId}/assemblies`);
+}
+
+export async function fetchAssemblyDetail(
+  organizationId: string,
+  assemblyId: string,
+): Promise<AssemblyDetail> {
+  return apiFetch<AssemblyDetail>(`/organizations/${organizationId}/assemblies/${assemblyId}`);
+}
+
+export async function createAssembly(
+  organizationId: string,
+  input: CreateAssemblyInput,
+): Promise<AssemblyDetail> {
+  return apiFetch<AssemblyDetail>(`/organizations/${organizationId}/assemblies`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function openAssembly(
+  organizationId: string,
+  assemblyId: string,
+): Promise<AssemblyDetail> {
+  return apiFetch<AssemblyDetail>(`/organizations/${organizationId}/assemblies/${assemblyId}/open`, {
+    method: 'POST',
+  });
+}
+
+export async function closeAssembly(
+  organizationId: string,
+  assemblyId: string,
+): Promise<AssemblyDetail> {
+  return apiFetch<AssemblyDetail>(
+    `/organizations/${organizationId}/assemblies/${assemblyId}/close`,
+    {
+      method: 'POST',
+    },
+  );
+}
+
+export async function fetchAssemblyQrToken(
+  organizationId: string,
+  assemblyId: string,
+): Promise<AssemblyQrToken> {
+  return apiFetch<AssemblyQrToken>(
+    `/organizations/${organizationId}/assemblies/${assemblyId}/qr-token`,
+  );
+}
+
+export async function checkInAssembly(
+  organizationId: string,
+  assemblyId: string,
+  token: string,
+): Promise<AssemblyCheckInResponse> {
+  return apiFetch<AssemblyCheckInResponse>(
+    `/organizations/${organizationId}/assemblies/${assemblyId}/check-in`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    },
+  );
 }

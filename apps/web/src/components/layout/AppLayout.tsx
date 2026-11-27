@@ -4,6 +4,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   LogOut,
+  QrCode,
   Settings,
   Shield,
   Users,
@@ -126,6 +127,13 @@ export function AppLayout() {
                 <NavLink to="/app/elections" className={navLinkClass}>
                   <Vote className="h-4 w-4" />
                   Votaciones
+                </NavLink>
+              )}
+
+              {activeOrgId && (
+                <NavLink to="/app/assemblies" className={navLinkClass}>
+                  <QrCode className="h-4 w-4" />
+                  Asambleas
                 </NavLink>
               )}
 

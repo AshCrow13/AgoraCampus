@@ -28,6 +28,13 @@ enum ElectionStatus {
   CANCELLED
 }
 
+enum AssemblyStatus {
+  SCHEDULED
+  OPEN
+  CLOSED
+  CANCELLED
+}
+
 model Organization {
   id              String         @id @default(cuid())
   slug            String         @unique
@@ -43,12 +50,14 @@ model Organization {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
-  careers         Career[]
-  memberships     Membership[]
-  elections       Election[]
-  electionOptions ElectionOption[]
-  votingReceipts  VotingReceipt[]
-  ballots         Ballot[]
+  careers             Career[]
+  memberships         Membership[]
+  elections           Election[]
+  electionOptions     ElectionOption[]
+  votingReceipts      VotingReceipt[]
+  ballots             Ballot[]
+  assemblies          Assembly[]
+  assemblyAttendances AssemblyAttendance[]
 
   @@map("organizations")
 }
@@ -81,9 +90,10 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  memberships      Membership[]
-  refreshTokens    RefreshToken[]
-  createdElections Election[]
+  memberships       Membership[]
+  refreshTokens     RefreshToken[]
+  createdElections  Election[]
+  createdAssemblies Assembly[]
 
   @@map("users")
 }
@@ -99,10 +109,11 @@ model Membership {
   joinedAt          DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
-  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  career         Career?         @relation(fields: [careerId], references: [id], onDelete: SetNull)
-  votingReceipts VotingReceipt[]
+  organization        Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  career              Career?              @relation(fields: [careerId], references: [id], onDelete: SetNull)
+  votingReceipts      VotingReceipt[]
+  assemblyAttendances AssemblyAttendance[]
 
   @@unique([organizationId, userId])
   @@unique([organizationId, studentIdentifier])
@@ -207,4 +218,48 @@ model Ballot {
   @@index([electionId, optionId])
   @@index([organizationId, electionId])
   @@map("ballots")
+}
+
+model Assembly {
+  id                String         @id @default(cuid())
+  organizationId    String
+  title             String
+  description       String?
+  location          String?
+  status            AssemblyStatus @default(SCHEDULED)
+  scheduledAt       DateTime
+  openedAt          DateTime?
+  closedAt          DateTime?
+  quorumPercentage  Int            @default(30)
+  qrRotationSeconds Int            @default(30)
+  qrSecret          String
+  createdByUserId   String
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User                 @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  attendances  AssemblyAttendance[]
+
+  @@index([organizationId, status])
+  @@index([organizationId, scheduledAt])
+  @@map("assemblies")
+}
+
+model AssemblyAttendance {
+  id             String   @id @default(cuid())
+  organizationId String
+  assemblyId     String
+  membershipId   String
+  checkedInAt    DateTime @default(now())
+  method         String   @default("QR_HMAC")
+  qrSlot         Int?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assembly     Assembly     @relation(fields: [assemblyId], references: [id], onDelete: Cascade)
+  membership   Membership   @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@unique([assemblyId, membershipId])
+  @@index([organizationId, assemblyId])
+  @@map("assembly_attendances")
 }
