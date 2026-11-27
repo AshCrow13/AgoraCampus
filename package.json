@@ -1,0 +1,38 @@
+{
+  "name": "agora-campus",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plataforma SaaS multi-tenant para la gestión de Centros de Estudiantes universitarios",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @agora/shared --filter @agora/api --filter @agora/web dev",
+    "dev:api": "pnpm --filter @agora/api dev",
+    "dev:web": "pnpm --filter @agora/web dev",
+    "build": "pnpm --filter @agora/shared build && pnpm --filter @agora/api build && pnpm --filter @agora/web build",
+    "typecheck": "pnpm --filter @agora/shared typecheck && pnpm --filter @agora/api typecheck && pnpm --filter @agora/web typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,yml,yaml}\"",
+    "test": "pnpm -r --if-present test",
+    "db:generate": "pnpm --filter @agora/api prisma:generate",
+    "db:validate": "pnpm --filter @agora/api prisma:validate",
+    "db:migrate": "pnpm --filter @agora/api prisma:migrate",
+    "db:studio": "pnpm --filter @agora/api prisma:studio",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "eslint": "^9.22.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.19",
+    "globals": "^16.0.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1"
+  }
+}

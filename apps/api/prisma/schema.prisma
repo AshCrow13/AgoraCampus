@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrgRole {
+  ORG_ADMIN
+  VOCALIA
+  STUDENT
+}
+
+enum IdentifierType {
+  RUT
+  DNI
+  MATRICULA
+  CUSTOM
+}
+
+model Organization {
+  id              String         @id @default(cuid())
+  slug            String         @unique
+  name            String
+  shortName       String?
+  allowedDomains  String[]
+  identifierType  IdentifierType @default(RUT)
+  identifierLabel String         @default("RUT")
+  primaryColor    String         @default("#1e3a8a")
+  secondaryColor  String         @default("#0f766e")
+  logoUrl         String?
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  careers     Career[]
+  memberships Membership[]
+
+  @@map("organizations")
+}
+
+model Career {
+  id             String   @id @default(cuid())
+  organizationId String
+  code           String
+  name           String
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  memberships  Membership[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+  @@map("careers")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  isSuperAdmin Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships Membership[]
+
+  @@map("users")
+}
+
+model Membership {
+  id                String   @id @default(cuid())
+  organizationId    String
+  userId            String
+  careerId          String?
+  role              OrgRole  @default(STUDENT)
+  studentIdentifier String?
+  isActive          Boolean  @default(true)
+  joinedAt          DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  career       Career?      @relation(fields: [careerId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, userId])
+  @@unique([organizationId, studentIdentifier])
+  @@index([organizationId])
+  @@index([userId])
+  @@map("memberships")
+}
