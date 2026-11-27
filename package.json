@@ -21,6 +21,8 @@
     "db:generate": "pnpm --filter @agora/api prisma:generate",
     "db:validate": "pnpm --filter @agora/api prisma:validate",
     "db:migrate": "pnpm --filter @agora/api prisma:migrate",
+    "db:deploy": "pnpm --filter @agora/api prisma:deploy",
+    "db:seed": "pnpm --filter @agora/api prisma:seed",
     "db:studio": "pnpm --filter @agora/api prisma:studio",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down"

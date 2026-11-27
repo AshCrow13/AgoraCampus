@@ -1,4 +1,9 @@
-import { healthResponseSchema } from '@agora/shared';
+import {
+  createOrganizationSchema,
+  healthResponseSchema,
+  loginSchema,
+  registerSchema,
+} from '@agora/shared';
 import { describe, expect, it } from 'vitest';
 
 import { cn } from './utils';
@@ -24,5 +29,25 @@ describe('web utils and shared contract', () => {
 
     expect(parsed.status).toBe('ok');
     expect(parsed.checks.database.status).toBe('up');
+  });
+
+  it('validates auth and organization schemas from @agora/shared', () => {
+    expect(loginSchema.safeParse({ email: 'a@uach.cl', password: 'secret' }).success).toBe(true);
+    expect(
+      registerSchema.safeParse({
+        organizationSlug: 'cee-inf-uach',
+        email: 'student@alumnos.uach.cl',
+        password: 'Password123',
+        firstName: 'Lucas',
+        lastName: 'Valdivia',
+      }).success,
+    ).toBe(true);
+    expect(
+      createOrganizationSchema.safeParse({
+        slug: 'cee-derecho',
+        name: 'CEE Derecho',
+        allowedDomains: ['derecho.cl'],
+      }).success,
+    ).toBe(true);
   });
 });

@@ -77,13 +77,26 @@ Servicios disponibles tras levantar `docker-compose.yml`:
 | **MinIO API / Console** | `localhost:9000` / `http://localhost:9001` | Almacenamiento S3 local (`agora-campus`) |
 | **Mailpit UI / SMTP** | `http://localhost:8025` / `localhost:1025` | Correos de prueba |
 
-### 3. Instalar dependencias y generar cliente Prisma
+### 3. Instalar dependencias, migrar BD y cargar seed Demo
 
 ```bash
 pnpm install
 pnpm --filter @agora/shared build
 pnpm db:generate
+pnpm db:deploy
+pnpm db:seed
 ```
+
+El seed es idempotente y crea 2 Centros de Estudiantes (`cee-inf-uach` y `cee-med-usur`), 6 carreras y 6 cuentas Demo (contraseña común: `AgoraDemo2026!`):
+
+| Rol | Correo | Organización |
+| :--- | :--- | :--- |
+| `SUPER_ADMIN` | `superadmin@agoracampus.dev` | Plataforma global |
+| `ORG_ADMIN` | `presidencia@alumnos.uach.cl` | CEE Informática — UACh |
+| `VOCALIA` | `vocalia@alumnos.uach.cl` | CEE Informática — UACh |
+| `STUDENT` | `estudiante@alumnos.uach.cl` | CEE Informática — UACh |
+| `ORG_ADMIN` | `directiva@med.usur.edu` | CEE Medicina — USur |
+| `STUDENT` | `alumno@med.usur.edu` | CEE Medicina — USur |
 
 ### 4. Ejecutar entorno de desarrollo
 
@@ -102,12 +115,14 @@ pnpm dev
 | `pnpm test` | Ejecuta pruebas unitarias en `api` (Jest) y `web` (Vitest) |
 | `pnpm db:generate` | Genera `@prisma/client` desde `apps/api/prisma/schema.prisma` |
 | `pnpm db:validate` | Valida sintaxis y consistencia del esquema Prisma |
+| `pnpm db:deploy` | Aplica migraciones SQL pendientes en PostgreSQL |
+| `pnpm db:seed` | Carga 2 CEE, carreras y usuarios Demo de forma idempotente |
 | `pnpm infra:up` / `pnpm infra:down` | Inicia o detiene los contenedores Docker locales |
 
 ## Roadmap por Hitos
 
-- **Hito 0 (Actual):** Estructura base del monorepo, Docker Compose, `@agora/shared`, esqueleto NestJS + Prisma + Swagger + Healthcheck, React + Vite + Tailwind + shadcn/ui, ADRs y CI.
-- **Hito 1:** Auth (Access JWT + Refresh Token en cookie `HttpOnly`), multi-tenancy estricto, RBAC (`SUPER_ADMIN`, `ORG_ADMIN`, `VOCALIA`, `STUDENT`), seed con 2 CEE y acceso rápido Demo.
+- **Hito 0 (Completado):** Estructura base del monorepo, Docker Compose, `@agora/shared`, esqueleto NestJS + Prisma + Swagger + Healthcheck, React + Vite + Tailwind + shadcn/ui, ADRs y CI.
+- **Hito 1 (Actual):** Auth (Access JWT + Refresh Token rotativo en cookie `HttpOnly` con detección de reuso), multi-tenancy (`TenantGuard`), RBAC (`RolesGuard`), gestión de organizaciones/carreras/miembros, migración inicial y seed con 2 CEE + botones de acceso rápido Demo.
 - **Hito 2:** Votaciones con voto secreto auditable (`VotingReceipt` separado de `Ballot` en transacción atómica), cierre con delayed jobs BullMQ y actas PDF con hash SHA-256 en S3/MinIO.
 - **Hito 3:** Asambleas y asistencia mediante QR dinámico rotativo (HMAC) y quórum en tiempo real vía Socket.IO.
 - **Hito 4:** Actividades, gestión documental (S3/MinIO + Sharp + presigned URLs), feedback anónimo real, `AuditLog` y envío de correos en lote vía BullMQ.
