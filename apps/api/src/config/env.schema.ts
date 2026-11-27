@@ -40,6 +40,12 @@ export const envSchema = z
     COOKIE_DOMAIN: optionalNonEmptyString,
     COOKIE_SECURE: booleanFromEnv(false),
     DEMO_MODE: booleanFromEnv(true),
+    S3_ENDPOINT: z.string().trim().min(1).default('http://localhost:9000'),
+    S3_REGION: z.string().trim().min(1).default('us-east-1'),
+    S3_BUCKET: z.string().trim().min(1).default('agora-campus'),
+    S3_ACCESS_KEY: z.string().trim().min(1).default('minioadmin'),
+    S3_SECRET_KEY: z.string().trim().min(1).default('minioadmin'),
+    S3_FORCE_PATH_STYLE: booleanFromEnv(true),
   })
   .transform((env) => ({
     ...env,

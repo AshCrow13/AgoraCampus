@@ -4,9 +4,13 @@ import {
   type AuthUser,
   type CareerSummary,
   type CreateCareerInput,
+  type CreateElectionInput,
   type CreateOrganizationInput,
   type DemoAccountsResponse,
   demoAccountsResponseSchema,
+  type ElectionDetail,
+  type ElectionMinutesResponse,
+  type ElectionSummary,
   type HealthResponse,
   healthResponseSchema,
   type LoginInput,
@@ -16,6 +20,8 @@ import {
   type UpdateCareerInput,
   type UpdateMembershipInput,
   type UpdateOrganizationInput,
+  type VerifyReceiptResponse,
+  type VoteReceiptResponse,
 } from '@agora/shared';
 
 const rawApiUrl = import.meta.env.VITE_API_URL?.trim();
@@ -249,4 +255,117 @@ export async function updateMembership(
     method: 'PATCH',
     body: JSON.stringify(input),
   });
+}
+
+export async function fetchElections(organizationId: string): Promise<ElectionSummary[]> {
+  return apiFetch<ElectionSummary[]>(`/organizations/${organizationId}/elections`);
+}
+
+export async function fetchElectionDetail(
+  organizationId: string,
+  electionId: string,
+): Promise<ElectionDetail> {
+  return apiFetch<ElectionDetail>(`/organizations/${organizationId}/elections/${electionId}`);
+}
+
+export async function createElection(
+  organizationId: string,
+  input: CreateElectionInput,
+): Promise<ElectionDetail> {
+  return apiFetch<ElectionDetail>(`/organizations/${organizationId}/elections`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function openElection(
+  organizationId: string,
+  electionId: string,
+): Promise<ElectionDetail> {
+  return apiFetch<ElectionDetail>(`/organizations/${organizationId}/elections/${electionId}/open`, {
+    method: 'POST',
+  });
+}
+
+export async function closeElection(
+  organizationId: string,
+  electionId: string,
+): Promise<ElectionDetail> {
+  return apiFetch<ElectionDetail>(
+    `/organizations/${organizationId}/elections/${electionId}/close`,
+    {
+      method: 'POST',
+    },
+  );
+}
+
+export async function castVote(
+  organizationId: string,
+  electionId: string,
+  optionId: string,
+): Promise<VoteReceiptResponse> {
+  return apiFetch<VoteReceiptResponse>(
+    `/organizations/${organizationId}/elections/${electionId}/vote`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ optionId }),
+    },
+  );
+}
+
+export async function verifyElectionReceipt(
+  organizationId: string,
+  electionId: string,
+  code: string,
+): Promise<VerifyReceiptResponse> {
+  const params = new URLSearchParams({ code });
+  return apiFetch<VerifyReceiptResponse>(
+    `/organizations/${organizationId}/elections/${electionId}/receipts/verify?${params.toString()}`,
+  );
+}
+
+export async function fetchElectionMinutes(
+  organizationId: string,
+  electionId: string,
+): Promise<ElectionMinutesResponse> {
+  return apiFetch<ElectionMinutesResponse>(
+    `/organizations/${organizationId}/elections/${electionId}/minutes`,
+  );
+}
+
+export async function downloadElectionMinutesPdf(
+  organizationId: string,
+  electionId: string,
+): Promise<{ blob: Blob; filename: string; sha256: string | null }> {
+  const executeRequest = (token: string | null) =>
+    fetch(
+      `${API_BASE_URL}/api/v1/organizations/${organizationId}/elections/${electionId}/minutes/download`,
+      {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      },
+    );
+
+  let response = await executeRequest(accessTokenInMemory);
+  if (response.status === 401) {
+    const refreshed = await refreshSession();
+    if (refreshed) {
+      response = await executeRequest(refreshed.accessToken);
+    }
+  }
+
+  if (!response.ok) {
+    throw new ApiError(response.status, await parseErrorMessage(response));
+  }
+
+  const blob = await response.blob();
+  const sha256 = response.headers.get('X-Content-SHA256');
+  return {
+    blob,
+    filename: `acta-${electionId}.pdf`,
+    sha256,
+  };
 }

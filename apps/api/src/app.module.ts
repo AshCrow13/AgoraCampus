@@ -1,3 +1,4 @@
+import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -6,9 +7,11 @@ import { LoggerModule } from 'nestjs-pino';
 
 import { AuthModule } from './auth/auth.module';
 import { type EnvConfig, validateEnv } from './config/env.schema';
+import { ElectionsModule } from './elections/elections.module';
 import { HealthModule } from './health/health.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { StorageModule } from './storage/storage.module';
 
 @Module({
   imports: [
@@ -47,10 +50,27 @@ import { PrismaModule } from './prisma/prisma.module';
         },
       ],
     }),
+    BullModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService<EnvConfig, true>) => {
+        const parsed = new URL(configService.get('REDIS_URL', { infer: true }));
+        return {
+          connection: {
+            host: parsed.hostname || 'localhost',
+            port: parsed.port ? Number(parsed.port) : 6379,
+            ...(parsed.username ? { username: decodeURIComponent(parsed.username) } : {}),
+            ...(parsed.password ? { password: decodeURIComponent(parsed.password) } : {}),
+            maxRetriesPerRequest: null,
+          },
+        };
+      },
+    }),
     PrismaModule,
+    StorageModule,
     HealthModule,
     AuthModule,
     OrganizationsModule,
+    ElectionsModule,
   ],
   providers: [
     {

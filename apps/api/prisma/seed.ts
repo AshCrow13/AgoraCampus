@@ -1,4 +1,4 @@
-import { IdentifierType, OrgRole, PrismaClient } from '@prisma/client';
+import { ElectionStatus, IdentifierType, OrgRole, PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -165,6 +165,8 @@ async function seed(): Promise<void> {
     },
   ];
 
+  const userIdByEmail = new Map<string, string>();
+
   for (const item of orgUsers) {
     const user = await prisma.user.upsert({
       where: { email: item.email },
@@ -184,6 +186,7 @@ async function seed(): Promise<void> {
         isActive: true,
       },
     });
+    userIdByEmail.set(item.email, user.id);
 
     await prisma.membership.upsert({
       where: {
@@ -209,7 +212,65 @@ async function seed(): Promise<void> {
     });
   }
 
-  console.log('Seed completed: 2 CEE organizations, 6 careers, 6 demo users.');
+  const now = Date.now();
+  const demoElections = [
+    {
+      organizationId: ceeInf.id,
+      createdByUserId: userIdByEmail.get('presidencia@alumnos.uach.cl')!,
+      title: 'Consulta Presupuestaria Semana de Ingeniería 2026',
+      description:
+        'Define la prioridad principal para el fondo concursable estudiantil del semestre.',
+      options: [
+        { label: 'Hackathon y talleres técnicos', description: 'Equipamiento y mentorías' },
+        { label: 'Becas de materiales y apuntes', description: 'Fondo solidario estudiantil' },
+        { label: 'Jornadas deportivas y convivencia', description: 'Actividades recreativas' },
+      ],
+    },
+    {
+      organizationId: ceeMed.id,
+      createdByUserId: userIdByEmail.get('directiva@med.usur.edu')!,
+      title: 'Elección Directiva Interina CEE Medicina 2026',
+      description: 'Votación electrónica secreta con comprobante auditable y acta SHA-256.',
+      options: [
+        { label: 'Lista A — Salud Comunitaria', description: 'Enfoque territorial y clínico' },
+        { label: 'Lista B — Impulso Académico', description: 'Tutorías y bienestar estudiantil' },
+        { label: 'Voto en Blanco', description: 'Opción reglamentaria' },
+      ],
+    },
+  ];
+
+  for (const demoElection of demoElections) {
+    const existing = await prisma.election.findFirst({
+      where: {
+        organizationId: demoElection.organizationId,
+        title: demoElection.title,
+      },
+    });
+
+    if (!existing) {
+      await prisma.election.create({
+        data: {
+          organizationId: demoElection.organizationId,
+          createdByUserId: demoElection.createdByUserId,
+          title: demoElection.title,
+          description: demoElection.description,
+          status: ElectionStatus.OPEN,
+          startsAt: new Date(now - 60 * 60 * 1000),
+          endsAt: new Date(now + 7 * 24 * 60 * 60 * 1000),
+          options: {
+            create: demoElection.options.map((opt, idx) => ({
+              organizationId: demoElection.organizationId,
+              label: opt.label,
+              description: opt.description,
+              displayOrder: idx,
+            })),
+          },
+        },
+      });
+    }
+  }
+
+  console.log('Seed completed: 2 CEE organizations, 6 careers, 6 demo users, demo elections.');
 }
 
 seed()

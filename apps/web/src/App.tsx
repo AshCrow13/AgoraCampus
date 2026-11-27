@@ -6,6 +6,8 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { CareersPage } from '@/pages/CareersPage';
 import { DashboardPage } from '@/pages/DashboardPage';
+import { ElectionDetailPage } from '@/pages/ElectionDetailPage';
+import { ElectionsPage } from '@/pages/ElectionsPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { MembersPage } from '@/pages/MembersPage';
 import { OrgSettingsPage } from '@/pages/OrgSettingsPage';
@@ -63,6 +65,8 @@ export function App() {
             }
           >
             <Route index element={<DashboardPage />} />
+            <Route path="elections" element={<ElectionsPage />} />
+            <Route path="elections/:electionId" element={<ElectionDetailPage />} />
             <Route path="careers" element={<CareersPage />} />
             <Route
               path="members"

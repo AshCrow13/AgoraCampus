@@ -7,6 +7,7 @@ import {
   Settings,
   Shield,
   Users,
+  Vote,
 } from 'lucide-react';
 import { useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
@@ -120,6 +121,13 @@ export function AppLayout() {
                 <LayoutDashboard className="h-4 w-4" />
                 Resumen
               </NavLink>
+
+              {activeOrgId && (
+                <NavLink to="/app/elections" className={navLinkClass}>
+                  <Vote className="h-4 w-4" />
+                  Votaciones
+                </NavLink>
+              )}
 
               {activeOrgId && (
                 <NavLink to="/app/careers" className={navLinkClass}>

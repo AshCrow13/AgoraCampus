@@ -1,4 +1,6 @@
 import {
+  castVoteSchema,
+  createElectionSchema,
   createOrganizationSchema,
   healthResponseSchema,
   loginSchema,
@@ -49,5 +51,13 @@ describe('web utils and shared contract', () => {
         allowedDomains: ['derecho.cl'],
       }).success,
     ).toBe(true);
+    expect(
+      createElectionSchema.safeParse({
+        title: 'Consulta CEE 2026',
+        endsAt: '2026-12-01T23:59:59.000Z',
+        options: [{ label: 'Sí' }, { label: 'No' }],
+      }).success,
+    ).toBe(true);
+    expect(castVoteSchema.safeParse({ optionId: 'opt-1' }).success).toBe(true);
   });
 });
