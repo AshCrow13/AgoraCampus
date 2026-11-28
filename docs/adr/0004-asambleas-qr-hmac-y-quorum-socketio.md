@@ -24,8 +24,10 @@ El control de asistencia en asambleas estudiantiles suele sufrir dos problemas: 
 ## Consecuencias
 
 ### Positivas
+
 - Un QR capturado caduca automáticamente tras 1 ventana de rotación (por defecto 30–60s) y no es reutilizable en otra asamblea ni organización.
 - Actualización instantánea del medidor de quórum sin polling agresivo.
 
 ### Negativas / Riesgos
+
 - Si se escala horizontalmente `apps/api` a múltiples réplicas en el futuro, será necesario conectar `@socket.io/redis-adapter` sobre Redis 7 para sincronizar rooms entre instancias.

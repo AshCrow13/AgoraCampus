@@ -14,9 +14,11 @@ Describe de forma concreta la solución elegida y sus reglas clave.
 ## Consecuencias
 
 ### Positivas
+
 - Beneficio 1
 
 ### Negativas / Riesgos
+
 - Riesgo o costo 1 y cómo se mitiga
 
 ## Alternativas consideradas

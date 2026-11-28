@@ -2,11 +2,7 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import type { Job } from 'bullmq';
 
-import {
-  MAIL_QUEUE,
-  SEND_BROADCAST_JOB,
-  type SendBroadcastJobData,
-} from './mail.constants';
+import { MAIL_QUEUE, SEND_BROADCAST_JOB, type SendBroadcastJobData } from './mail.constants';
 import { MailService } from './mail.service';
 
 @Processor(MAIL_QUEUE)

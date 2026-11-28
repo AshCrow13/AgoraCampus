@@ -1,6 +1,13 @@
 import { DOCUMENT_CATEGORIES, type DocumentCategory } from '@agora/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ExternalLink, FileText, FolderOpen, Image as ImageIcon, Trash2, Upload } from 'lucide-react';
+import {
+  ExternalLink,
+  FileText,
+  FolderOpen,
+  Image as ImageIcon,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -29,9 +36,7 @@ export function DocumentsPage() {
   const queryClient = useQueryClient();
 
   const canUpload =
-    effectiveRole === 'ORG_ADMIN' ||
-    effectiveRole === 'VOCALIA' ||
-    effectiveRole === 'SUPER_ADMIN';
+    effectiveRole === 'ORG_ADMIN' || effectiveRole === 'VOCALIA' || effectiveRole === 'SUPER_ADMIN';
   const canDelete = effectiveRole === 'ORG_ADMIN' || effectiveRole === 'SUPER_ADMIN';
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -48,8 +53,7 @@ export function DocumentsPage() {
     enabled: Boolean(activeOrgId),
   });
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ['documents', activeOrgId] });
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['documents', activeOrgId] });
 
   const uploadMutation = useMutation({
     mutationFn: async () => {
@@ -115,7 +119,9 @@ export function DocumentsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Repositorio Documental (S3 / MinIO)</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Repositorio Documental (S3 / MinIO)
+        </h1>
         <p className="text-sm text-muted-foreground">
           Almacenamiento en MinIO con optimización y miniaturas WebP (Sharp), integridad SHA-256 y
           descarga mediante presigned URLs.

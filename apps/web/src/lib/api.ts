@@ -68,9 +68,7 @@ export class ApiError extends Error {
 }
 
 async function parseErrorMessage(response: Response): Promise<string> {
-  const body = (await response.json().catch(() => null)) as
-    | { message?: string | string[] }
-    | null;
+  const body = (await response.json().catch(() => null)) as { message?: string | string[] } | null;
   if (body?.message) {
     return Array.isArray(body.message) ? body.message.join(', ') : body.message;
   }
@@ -416,9 +414,12 @@ export async function openAssembly(
   organizationId: string,
   assemblyId: string,
 ): Promise<AssemblyDetail> {
-  return apiFetch<AssemblyDetail>(`/organizations/${organizationId}/assemblies/${assemblyId}/open`, {
-    method: 'POST',
-  });
+  return apiFetch<AssemblyDetail>(
+    `/organizations/${organizationId}/assemblies/${assemblyId}/open`,
+    {
+      method: 'POST',
+    },
+  );
 }
 
 export async function closeAssembly(
@@ -566,13 +567,10 @@ export async function respondFeedback(
   feedbackId: string,
   input: RespondFeedbackInput,
 ): Promise<FeedbackItem> {
-  return apiFetch<FeedbackItem>(
-    `/organizations/${organizationId}/feedback/${feedbackId}/respond`,
-    {
-      method: 'PATCH',
-      body: JSON.stringify(input),
-    },
-  );
+  return apiFetch<FeedbackItem>(`/organizations/${organizationId}/feedback/${feedbackId}/respond`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
 }
 
 export async function fetchAuditLogs(organizationId: string): Promise<AuditLogItem[]> {

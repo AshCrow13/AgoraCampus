@@ -62,9 +62,7 @@ export function AnalyticsCharts({
                   <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 11 }} />
                   <Tooltip
                     formatter={(value: unknown) => [`${String(value ?? 0)}%`, 'Participación']}
-                    labelFormatter={(_, payload) =>
-                      String(payload?.[0]?.payload?.title ?? '')
-                    }
+                    labelFormatter={(_, payload) => String(payload?.[0]?.payload?.title ?? '')}
                   />
                   <Bar
                     dataKey="participationPct"
@@ -99,9 +97,7 @@ export function AnalyticsCharts({
                   <XAxis dataKey="shortTitle" tick={{ fontSize: 11 }} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                   <Tooltip
-                    labelFormatter={(_, payload) =>
-                      String(payload?.[0]?.payload?.title ?? '')
-                    }
+                    labelFormatter={(_, payload) => String(payload?.[0]?.payload?.title ?? '')}
                   />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
                   <Bar
@@ -147,9 +143,7 @@ export function AnalyticsCharts({
                   <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                   <Tooltip
                     formatter={(value: unknown) => [String(value ?? 0), 'Miembros']}
-                    labelFormatter={(_, payload) =>
-                      String(payload?.[0]?.payload?.careerName ?? '')
-                    }
+                    labelFormatter={(_, payload) => String(payload?.[0]?.payload?.careerName ?? '')}
                   />
                   <Bar
                     dataKey="count"
@@ -190,10 +184,7 @@ export function AnalyticsCharts({
                     label
                   >
                     {analytics.feedbackByCategory.map((entry, idx) => (
-                      <Cell
-                        key={entry.category}
-                        fill={PIE_COLORS[idx % PIE_COLORS.length]}
-                      />
+                      <Cell key={entry.category} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
                     ))}
                   </Pie>
                   <Tooltip />
@@ -218,6 +209,42 @@ export function AnalyticsCharts({
           )}
         </CardContent>
       </Card>
+
+      {analytics.activityOccupancy.length > 0 && (
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base">Ocupación de Actividades</CardTitle>
+            <CardDescription>
+              Cupos utilizados respecto a la capacidad configurada en las actividades recientes.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-3 md:grid-cols-2">
+            {analytics.activityOccupancy.map((activity) => {
+              const pct = activity.occupancyPct !== null ? Math.min(100, activity.occupancyPct) : 0;
+              return (
+                <div key={activity.activityId} className="space-y-1.5 rounded-lg border p-3">
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <span className="truncate font-medium">{activity.title}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {activity.capacity !== null
+                        ? `${activity.registrationsCount}/${activity.capacity} (${activity.occupancyPct ?? 0}%)`
+                        : `${activity.registrationsCount} inscritos · Sin límite`}
+                    </span>
+                  </div>
+                  {activity.capacity !== null && (
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{ width: `${pct}%`, backgroundColor: primaryColor }}
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

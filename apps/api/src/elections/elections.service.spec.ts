@@ -15,7 +15,12 @@ describe('ElectionsService', () => {
   let prismaMock: {
     election: { findFirst: jest.Mock; update: jest.Mock; updateMany: jest.Mock };
     electionOption: { findFirst: jest.Mock };
-    votingReceipt: { findUnique: jest.Mock; findFirst: jest.Mock; create: jest.Mock; count: jest.Mock };
+    votingReceipt: {
+      findUnique: jest.Mock;
+      findFirst: jest.Mock;
+      create: jest.Mock;
+      count: jest.Mock;
+    };
     ballot: { create: jest.Mock; groupBy: jest.Mock };
     membership: { count: jest.Mock };
     $transaction: jest.Mock;

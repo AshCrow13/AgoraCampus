@@ -26,11 +26,13 @@
 ## Consecuencias
 
 ### Positivas
+
 - Contratos de validación únicos en `packages/shared` evitan divergencia entre frontend y backend.
 - Menor costo operativo y migraciones centralizadas frente a esquemas o bases por tenant.
 - Entorno local completo levantable con un solo comando (`docker compose up -d`).
 
 ### Negativas / Riesgos
+
 - Riesgo de fuga de datos entre organizaciones si una consulta omite el filtro por `organizationId`. Se mitigará en el Hito 1 mediante guards, interceptors/contexto de tenant y tests de aislamiento.
 
 ## Alternativas consideradas

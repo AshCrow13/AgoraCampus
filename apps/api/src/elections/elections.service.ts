@@ -77,8 +77,15 @@ export class ElectionsService {
 
     return elections.map((election) => {
       const myReceipt =
-        'receipts' in election && Array.isArray(election.receipts) ? election.receipts[0] : undefined;
-      return this.mapElectionSummary(election, election._count.options, election._count.receipts, myReceipt?.receiptCode ?? null);
+        'receipts' in election && Array.isArray(election.receipts)
+          ? election.receipts[0]
+          : undefined;
+      return this.mapElectionSummary(
+        election,
+        election._count.options,
+        election._count.receipts,
+        myReceipt?.receiptCode ?? null,
+      );
     });
   }
 
@@ -232,7 +239,9 @@ export class ElectionsService {
 
     const now = Date.now();
     if (election.endsAt.getTime() <= now) {
-      throw new BadRequestException('La fecha de cierre debe estar en el futuro para abrir la elección');
+      throw new BadRequestException(
+        'La fecha de cierre debe estar en el futuro para abrir la elección',
+      );
     }
 
     const delayMs = Math.max(0, election.endsAt.getTime() - now);
@@ -302,7 +311,9 @@ export class ElectionsService {
 
         const now = new Date();
         if (election.status !== 'OPEN' || now < election.startsAt || now >= election.endsAt) {
-          throw new BadRequestException('La elección no está abierta para votación en este momento');
+          throw new BadRequestException(
+            'La elección no está abierta para votación en este momento',
+          );
         }
 
         const option = await tx.electionOption.findFirst({

@@ -22,11 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
-import {
-  fetchHealth,
-  fetchOrganizationAnalytics,
-  fetchOrganizationDetail,
-} from '@/lib/api';
+import { fetchHealth, fetchOrganizationAnalytics, fetchOrganizationDetail } from '@/lib/api';
 
 function ServiceStatusRow({
   label,

@@ -27,9 +27,7 @@ export function ActivitiesPage() {
   const queryClient = useQueryClient();
 
   const canManage =
-    effectiveRole === 'ORG_ADMIN' ||
-    effectiveRole === 'VOCALIA' ||
-    effectiveRole === 'SUPER_ADMIN';
+    effectiveRole === 'ORG_ADMIN' || effectiveRole === 'VOCALIA' || effectiveRole === 'SUPER_ADMIN';
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -50,8 +48,7 @@ export function ActivitiesPage() {
     enabled: Boolean(activeOrgId),
   });
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ['activities', activeOrgId] });
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['activities', activeOrgId] });
 
   const createMutation = useMutation({
     mutationFn: (payload: CreateActivityInput) => createActivity(activeOrgId!, payload),
@@ -273,9 +270,7 @@ export function ActivitiesPage() {
                     <Button
                       size="sm"
                       className="w-full"
-                      disabled={
-                        registerMutation.isPending || activity.remainingSpots === 0
-                      }
+                      disabled={registerMutation.isPending || activity.remainingSpots === 0}
                       onClick={() => registerMutation.mutate(activity.id)}
                     >
                       {activity.remainingSpots === 0 ? 'Cupos agotados' : 'Inscribirme'}

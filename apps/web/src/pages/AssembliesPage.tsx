@@ -1,9 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  type AssemblyStatus,
-  type CreateAssemblyInput,
-  createAssemblySchema,
-} from '@agora/shared';
+import { type AssemblyStatus, type CreateAssemblyInput, createAssemblySchema } from '@agora/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Calendar, CheckCircle2, MapPin, Plus, QrCode, Users } from 'lucide-react';
 import { useState } from 'react';
@@ -41,9 +37,7 @@ export function AssembliesPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const canManage =
-    effectiveRole === 'ORG_ADMIN' ||
-    effectiveRole === 'VOCALIA' ||
-    effectiveRole === 'SUPER_ADMIN';
+    effectiveRole === 'ORG_ADMIN' || effectiveRole === 'VOCALIA' || effectiveRole === 'SUPER_ADMIN';
 
   const assembliesQuery = useQuery({
     queryKey: ['assemblies', activeOrgId],
@@ -105,8 +99,8 @@ export function AssembliesPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Asambleas y Quórum en Vivo</h1>
         <p className="text-sm text-muted-foreground">
-          Control de asistencia mediante código QR dinámico rotativo (HMAC-SHA256) y actualización de
-          quórum en tiempo real vía Socket.IO.
+          Control de asistencia mediante código QR dinámico rotativo (HMAC-SHA256) y actualización
+          de quórum en tiempo real vía Socket.IO.
         </p>
       </div>
 
@@ -225,9 +219,7 @@ export function AssembliesPage() {
                   <span>{assembly.title}</span>
                 </CardTitle>
 
-                {assembly.description && (
-                  <CardDescription>{assembly.description}</CardDescription>
-                )}
+                {assembly.description && <CardDescription>{assembly.description}</CardDescription>}
               </CardHeader>
 
               <CardContent className="space-y-3">
@@ -248,8 +240,8 @@ export function AssembliesPage() {
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-1 font-medium">
                       <Users className="h-3.5 w-3.5 text-primary" />
-                      Quórum: {assembly.quorum.attendeesCount} / {assembly.quorum.quorumRequiredCount}{' '}
-                      ({assembly.quorum.quorumPercentage}%)
+                      Quórum: {assembly.quorum.attendeesCount} /{' '}
+                      {assembly.quorum.quorumRequiredCount} ({assembly.quorum.quorumPercentage}%)
                     </span>
                     <Badge variant={assembly.quorum.quorumReached ? 'success' : 'outline'}>
                       {assembly.quorum.quorumReached ? 'Alcanzado' : 'Pendiente'}

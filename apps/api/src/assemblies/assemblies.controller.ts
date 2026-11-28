@@ -74,7 +74,9 @@ export class AssembliesController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(RolesGuard)
   @Roles('ORG_ADMIN', 'VOCALIA')
-  @ApiOperation({ summary: 'Abrir asamblea e iniciar emisión de QR rotativo (ORG_ADMIN o VOCALIA)' })
+  @ApiOperation({
+    summary: 'Abrir asamblea e iniciar emisión de QR rotativo (ORG_ADMIN o VOCALIA)',
+  })
   open(
     @Param('organizationId') organizationId: string,
     @Param('assemblyId') assemblyId: string,
@@ -133,12 +135,6 @@ export class AssembliesController {
     @CurrentTenant() tenant: TenantContext,
     @Body() dto: AssemblyCheckInDto,
   ): Promise<AssemblyCheckInResponse> {
-    return this.assembliesService.checkIn(
-      organizationId,
-      assemblyId,
-      user,
-      tenant.membership,
-      dto,
-    );
+    return this.assembliesService.checkIn(organizationId, assemblyId, user, tenant.membership, dto);
   }
 }

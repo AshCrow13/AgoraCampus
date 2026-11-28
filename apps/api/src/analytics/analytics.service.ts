@@ -55,7 +55,6 @@ export class AnalyticsService {
           _count: { select: { receipts: true } },
         },
         orderBy: { createdAt: 'desc' },
-        take: 8,
       }),
       this.prisma.election.count({
         where: { organizationId },
@@ -73,7 +72,6 @@ export class AnalyticsService {
           _count: { select: { attendances: true } },
         },
         orderBy: { scheduledAt: 'desc' },
-        take: 8,
       }),
       this.prisma.assembly.count({
         where: { organizationId },
@@ -131,7 +129,7 @@ export class AnalyticsService {
       count: group._count._all,
     }));
 
-    const electionParticipation = elections.map((election) => {
+    const allElectionParticipation = elections.map((election) => {
       const receiptsCount = election._count.receipts;
       const participationPct =
         activeMembers > 0 ? round2((receiptsCount / activeMembers) * 100) : 0;
@@ -146,21 +144,20 @@ export class AnalyticsService {
     });
 
     const avgElectionParticipationPct =
-      electionParticipation.length > 0
+      allElectionParticipation.length > 0
         ? round2(
-            electionParticipation.reduce((acc, item) => acc + item.participationPct, 0) /
-              electionParticipation.length,
+            allElectionParticipation.reduce((acc, item) => acc + item.participationPct, 0) /
+              allElectionParticipation.length,
           )
         : 0;
 
-    const assemblyQuorum = assemblies.map((assembly) => {
+    const allAssemblyQuorum = assemblies.map((assembly) => {
       const attendeesCount = assembly._count.attendances;
       const quorumRequiredCount =
         activeMembers > 0
           ? Math.max(1, Math.ceil((activeMembers * assembly.quorumPercentage) / 100))
           : 0;
-      const attendancePct =
-        activeMembers > 0 ? round2((attendeesCount / activeMembers) * 100) : 0;
+      const attendancePct = activeMembers > 0 ? round2((attendeesCount / activeMembers) * 100) : 0;
       const quorumReached = activeMembers > 0 && attendeesCount >= quorumRequiredCount;
 
       return {
@@ -176,13 +173,16 @@ export class AnalyticsService {
     });
 
     const quorumReachedRatePct =
-      assemblyQuorum.length > 0
+      allAssemblyQuorum.length > 0
         ? round2(
-            (assemblyQuorum.filter((item) => item.quorumReached).length /
-              assemblyQuorum.length) *
+            (allAssemblyQuorum.filter((item) => item.quorumReached).length /
+              allAssemblyQuorum.length) *
               100,
           )
         : 0;
+
+    const electionParticipation = allElectionParticipation.slice(0, 8);
+    const assemblyQuorum = allAssemblyQuorum.slice(0, 8);
 
     const feedbackByCategory = feedbackByCategoryRaw.map((group) => ({
       category: group.category,

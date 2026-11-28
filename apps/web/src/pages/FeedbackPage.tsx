@@ -28,9 +28,7 @@ export function FeedbackPage() {
   const queryClient = useQueryClient();
 
   const canManage =
-    effectiveRole === 'ORG_ADMIN' ||
-    effectiveRole === 'VOCALIA' ||
-    effectiveRole === 'SUPER_ADMIN';
+    effectiveRole === 'ORG_ADMIN' || effectiveRole === 'VOCALIA' || effectiveRole === 'SUPER_ADMIN';
 
   const [category, setCategory] = useState<FeedbackCategory>('SUGERENCIA');
   const [subject, setSubject] = useState('');
@@ -100,8 +98,9 @@ export function FeedbackPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Buzón de Feedback</h1>
         <p className="text-sm text-muted-foreground">
-          Cuando activas el modo anónimo, el servidor almacena <code>submittedByMembershipId = null</code>{' '}
-          para garantizar anonimato real con código de seguimiento.
+          Cuando activas el modo anónimo, el servidor almacena{' '}
+          <code>submittedByMembershipId = null</code> para garantizar anonimato real con código de
+          seguimiento.
         </p>
       </div>
 
@@ -119,7 +118,9 @@ export function FeedbackPage() {
                 <MessageSquareLock className="h-5 w-5 text-primary" />
                 Enviar sugerencia o reclamo
               </CardTitle>
-              <CardDescription>Recibirás un código para consultar la respuesta oficial.</CardDescription>
+              <CardDescription>
+                Recibirás un código para consultar la respuesta oficial.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <form
@@ -266,8 +267,9 @@ export function FeedbackPage() {
                     <div>
                       <p className="font-semibold">{item.subject}</p>
                       <p className="text-xs text-muted-foreground">
-                        {item.category} · Código <span className="font-mono">{item.trackingCode}</span>{' '}
-                        · {item.isAnonymous ? 'Anónimo real' : `Autor: ${item.author?.fullName}`}
+                        {item.category} · Código{' '}
+                        <span className="font-mono">{item.trackingCode}</span> ·{' '}
+                        {item.isAnonymous ? 'Anónimo real' : `Autor: ${item.author?.fullName}`}
                       </p>
                     </div>
                     <Badge variant="secondary">{item.status}</Badge>

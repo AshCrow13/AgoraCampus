@@ -269,7 +269,9 @@ export class AssembliesService {
     }
 
     if (assembly.status !== 'OPEN') {
-      throw new BadRequestException('El QR dinámico solo está activo mientras la asamblea está abierta');
+      throw new BadRequestException(
+        'El QR dinámico solo está activo mientras la asamblea está abierta',
+      );
     }
 
     return this.qrService.issueToken({
@@ -288,7 +290,9 @@ export class AssembliesService {
     dto: AssemblyCheckInDto,
   ): Promise<AssemblyCheckInResponse> {
     if (!membership || !membership.isActive) {
-      throw new ForbiddenException('Solo los miembros activos de este CEE pueden registrar asistencia');
+      throw new ForbiddenException(
+        'Solo los miembros activos de este CEE pueden registrar asistencia',
+      );
     }
 
     const assembly = await this.prisma.assembly.findFirst({
@@ -313,7 +317,9 @@ export class AssembliesService {
 
     if (!verification.valid) {
       if (verification.reason === 'EXPIRED') {
-        throw new BadRequestException('El código QR ha expirado; escanea el código vigente en pantalla');
+        throw new BadRequestException(
+          'El código QR ha expirado; escanea el código vigente en pantalla',
+        );
       }
       throw new BadRequestException('Código QR inválido para esta asamblea');
     }

@@ -59,9 +59,7 @@ export function SuperAdminOrgsPage() {
       await queryClient.invalidateQueries({ queryKey: ['superadmin-organizations'] });
     },
     onError: (error) => {
-      setErrorMsg(
-        error instanceof ApiError ? error.message : 'No se pudo crear la organización.',
-      );
+      setErrorMsg(error instanceof ApiError ? error.message : 'No se pudo crear la organización.');
     },
   });
 

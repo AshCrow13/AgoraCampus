@@ -167,7 +167,9 @@ export function RegisterPage() {
                   </Label>
                   <Input
                     id="studentIdentifier"
-                    placeholder={selectedOrg?.identifierType === 'MATRICULA' ? 'MED-2026-001' : '21.345.678-9'}
+                    placeholder={
+                      selectedOrg?.identifierType === 'MATRICULA' ? 'MED-2026-001' : '21.345.678-9'
+                    }
                     {...form.register('studentIdentifier')}
                   />
                   {form.formState.errors.studentIdentifier && (

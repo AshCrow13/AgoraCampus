@@ -41,6 +41,9 @@ jobs:
           pnpm db:generate
           pnpm db:validate
 
+      - name: Format check
+        run: pnpm format:check
+
       - name: Lint
         run: pnpm lint
 

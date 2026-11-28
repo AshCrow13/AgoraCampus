@@ -296,7 +296,9 @@ export function ElectionDetailPage() {
                     </div>
                     <div className="rounded-lg border p-3">
                       <p className="text-xs text-muted-foreground">Cuadratura</p>
-                      <Badge variant={election.results.integrityVerified ? 'success' : 'destructive'}>
+                      <Badge
+                        variant={election.results.integrityVerified ? 'success' : 'destructive'}
+                      >
                         {election.results.integrityVerified ? 'Verificada' : 'Discrepancia'}
                       </Badge>
                     </div>

@@ -19,15 +19,26 @@ interface JoinAssemblyPayload {
   assemblyId?: string;
 }
 
-const WS_CORS_ORIGINS = (process.env.CORS_ORIGINS ?? 'http://localhost:5173')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+function getAllowedWsOrigins(): string[] {
+  return (process.env.CORS_ORIGINS ?? 'http://localhost:5173')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+}
 
 @WebSocketGateway({
   namespace: '/assemblies',
   cors: {
-    origin: WS_CORS_ORIGINS,
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
+      if (!origin || getAllowedWsOrigins().includes(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error('Not allowed by CORS'), false);
+    },
     credentials: true,
   },
 })

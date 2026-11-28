@@ -104,7 +104,9 @@ export class AuthController {
 
   @Public()
   @Get('demo-accounts')
-  @ApiOperation({ summary: 'Listar cuentas rápidas de demostración (solo entornos no productivos)' })
+  @ApiOperation({
+    summary: 'Listar cuentas rápidas de demostración (solo entornos no productivos)',
+  })
   getDemoAccounts(): DemoAccountsResponse {
     return this.authService.getDemoAccounts();
   }

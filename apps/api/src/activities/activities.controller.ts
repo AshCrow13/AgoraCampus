@@ -64,13 +64,7 @@ export class ActivitiesController {
     @Body() dto: UpdateActivityDto,
     @Req() req: Request,
   ): Promise<ActivityItem> {
-    return this.activitiesService.updateActivity(
-      organizationId,
-      activityId,
-      user.id,
-      dto,
-      req.ip,
-    );
+    return this.activitiesService.updateActivity(organizationId, activityId, user.id, dto, req.ip);
   }
 
   @Post(':activityId/register')

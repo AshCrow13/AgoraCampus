@@ -9,11 +9,7 @@ import { AuditService } from '../audit/audit.service';
 import type { EnvConfig } from '../config/env.schema';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateMailBroadcastDto } from './dto/mail.dto';
-import {
-  MAIL_QUEUE,
-  SEND_BROADCAST_JOB,
-  type SendBroadcastJobData,
-} from './mail.constants';
+import { MAIL_QUEUE, SEND_BROADCAST_JOB, type SendBroadcastJobData } from './mail.constants';
 
 @Injectable()
 export class MailService {

@@ -195,9 +195,7 @@ export function ElectionsPage() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() =>
-                      setOptions((prev) => [...prev, { label: '', description: '' }])
-                    }
+                    onClick={() => setOptions((prev) => [...prev, { label: '', description: '' }])}
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Agregar opción
@@ -235,9 +233,7 @@ export function ElectionsPage() {
                         variant="ghost"
                         size="icon"
                         disabled={options.length <= 2}
-                        onClick={() =>
-                          setOptions((prev) => prev.filter((_, i) => i !== idx))
-                        }
+                        onClick={() => setOptions((prev) => prev.filter((_, i) => i !== idx))}
                         aria-label="Eliminar opción"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -276,9 +272,7 @@ export function ElectionsPage() {
                   <Vote className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                   <span>{election.title}</span>
                 </CardTitle>
-                {election.description && (
-                  <CardDescription>{election.description}</CardDescription>
-                )}
+                {election.description && <CardDescription>{election.description}</CardDescription>}
               </CardHeader>
 
               <CardContent className="space-y-3">

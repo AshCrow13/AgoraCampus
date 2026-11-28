@@ -81,8 +81,13 @@ export class StorageService {
       throw new Error(`Empty S3 object body for key ${key}`);
     }
 
-    if (typeof (body as { transformToByteArray?: () => Promise<Uint8Array> }).transformToByteArray === 'function') {
-      const bytes = await (body as { transformToByteArray: () => Promise<Uint8Array> }).transformToByteArray();
+    if (
+      typeof (body as { transformToByteArray?: () => Promise<Uint8Array> }).transformToByteArray ===
+      'function'
+    ) {
+      const bytes = await (
+        body as { transformToByteArray: () => Promise<Uint8Array> }
+      ).transformToByteArray();
       return Buffer.from(bytes);
     }
 

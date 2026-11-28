@@ -45,9 +45,7 @@ export function LoginPage() {
       await login(values);
       navigate('/app', { replace: true });
     } catch (error) {
-      setServerError(
-        error instanceof ApiError ? error.message : 'No fue posible iniciar sesión.',
-      );
+      setServerError(error instanceof ApiError ? error.message : 'No fue posible iniciar sesión.');
     }
   };
 

@@ -46,9 +46,7 @@ export function AssemblyDetailPage() {
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
 
   const canManage =
-    effectiveRole === 'ORG_ADMIN' ||
-    effectiveRole === 'VOCALIA' ||
-    effectiveRole === 'SUPER_ADMIN';
+    effectiveRole === 'ORG_ADMIN' || effectiveRole === 'VOCALIA' || effectiveRole === 'SUPER_ADMIN';
 
   const detailQuery = useQuery({
     queryKey: ['assembly-detail', activeOrgId, assemblyId],
@@ -177,7 +175,10 @@ export function AssemblyDetailPage() {
   if (!assembly) {
     return (
       <div className="space-y-4">
-        <Link to="/app/assemblies" className="inline-flex items-center gap-1.5 text-sm text-primary">
+        <Link
+          to="/app/assemblies"
+          className="inline-flex items-center gap-1.5 text-sm text-primary"
+        >
           <ArrowLeft className="h-4 w-4" />
           Volver a asambleas
         </Link>
@@ -190,7 +191,7 @@ export function AssemblyDetailPage() {
   const qrCheckInUrl =
     qrQuery.data && typeof window !== 'undefined'
       ? `${window.location.origin}/app/assemblies/${assembly.id}?token=${encodeURIComponent(qrQuery.data.token)}`
-      : qrQuery.data?.token ?? '';
+      : (qrQuery.data?.token ?? '');
 
   const handleCopyToken = async () => {
     if (!qrQuery.data) return;
@@ -339,7 +340,9 @@ export function AssemblyDetailPage() {
           </Card>
         )}
 
-        <Card className={canManage && quorum.status === 'OPEN' ? 'lg:col-span-6' : 'lg:col-span-12'}>
+        <Card
+          className={canManage && quorum.status === 'OPEN' ? 'lg:col-span-6' : 'lg:col-span-12'}
+        >
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
               <ScanLine className="h-5 w-5 text-primary" />

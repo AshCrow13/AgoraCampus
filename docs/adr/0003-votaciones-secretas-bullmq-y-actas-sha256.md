@@ -6,6 +6,7 @@
 ## Contexto
 
 Los Centros de Estudiantes universitarios requieren procesos electorales digitales donde:
+
 1. Se pueda verificar si un miembro habilitado votó (evitando doble voto y permitiendo comprobante auditable).
 2. Sea imposible reconstruir qué opción eligió una persona específica (secreto del voto).
 3. El cierre ocurra puntualmente en la fecha programada aunque no haya un administrador conectado.
@@ -28,11 +29,13 @@ Los Centros de Estudiantes universitarios requieren procesos electorales digital
 ## Consecuencias
 
 ### Positivas
+
 - Privacidad fuerte del voto combinada con cuadratura auditable (`Receipts == Ballots`) y comprobante verificable.
 - Resiliencia ante reinicios de la API gracias a la persistencia de delayed jobs en Redis (`--appendonly yes`).
 - Verificación criptográfica independiente del Acta PDF descargada.
 
 ### Negativas / Riesgos
+
 - Si Redis perdiera sus datos antes de ejecutar un delayed job, la elección seguiría con `status = OPEN` pasada su `endsAt`; en ese caso `castVote` ya bloquea votos fuera de ventana (`now >= endsAt`) y `ORG_ADMIN` puede ejecutar el cierre manual idempotente.
 
 ## Alternativas consideradas

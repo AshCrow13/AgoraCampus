@@ -1,16 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import type {
-  DocumentCategory,
-  DocumentItem,
-  DocumentPresignedResponse,
-} from '@agora/shared';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import type { DocumentCategory, DocumentItem, DocumentPresignedResponse } from '@agora/shared';
 import type { Membership } from '@prisma/client';
 import sharp from 'sharp';
 
@@ -147,10 +139,15 @@ export class DocumentsService {
         uploadedKeys.push(thumbnailObjectKey);
       }
 
-      const uploaded = await this.storageService.uploadBuffer(objectKey, mainBuffer, file.mimetype, {
-        organizationid: organizationId,
-        originalname: safeName,
-      });
+      const uploaded = await this.storageService.uploadBuffer(
+        objectKey,
+        mainBuffer,
+        file.mimetype,
+        {
+          organizationid: organizationId,
+          originalname: safeName,
+        },
+      );
       uploadedKeys.push(uploaded.key);
 
       created = await this.prisma.document.create({
@@ -341,10 +338,7 @@ export class DocumentsService {
         break;
       case 'image/jpeg':
         valid =
-          buffer.length >= 3 &&
-          buffer[0] === 0xff &&
-          buffer[1] === 0xd8 &&
-          buffer[2] === 0xff;
+          buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
         break;
       case 'image/webp':
         valid =
@@ -369,7 +363,9 @@ export class DocumentsService {
     }
 
     if (!valid) {
-      throw new BadRequestException('El contenido del archivo no coincide con el formato declarado');
+      throw new BadRequestException(
+        'El contenido del archivo no coincide con el formato declarado',
+      );
     }
   }
 

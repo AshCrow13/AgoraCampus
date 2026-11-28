@@ -29,10 +29,12 @@ Agora Campus opera como un SaaS multi-tenant donde un mismo estudiante o dirigen
 ## Consecuencias
 
 ### Positivas
+
 - Protección frente a robo de refresh tokens vía XSS y detección temprana de reuso tras robo de cookie.
 - Separación clara entre autenticación (`JwtAuthGuard`), pertenencia al tenant (`TenantGuard`) y autorización por rol (`RolesGuard`).
 
 ### Negativas / Riesgos
+
 - El modo `sameSite=lax` asume que API y Web comparten sitio o usan proxy en desarrollo (`/api` en Vite). En despliegues cross-site se deberá configurar `COOKIE_SECURE=true` y política `SameSite=None` o dominio compartido.
 
 ## Alternativas consideradas

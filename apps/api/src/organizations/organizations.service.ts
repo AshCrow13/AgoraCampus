@@ -129,9 +129,7 @@ export class OrganizationsService {
         ...(dto.shortName !== undefined ? { shortName: dto.shortName.trim() || null } : {}),
         ...(dto.allowedDomains !== undefined
           ? {
-              allowedDomains: dto.allowedDomains
-                .map((d) => d.trim().toLowerCase())
-                .filter(Boolean),
+              allowedDomains: dto.allowedDomains.map((d) => d.trim().toLowerCase()).filter(Boolean),
             }
           : {}),
         ...(dto.identifierType !== undefined ? { identifierType: dto.identifierType } : {}),

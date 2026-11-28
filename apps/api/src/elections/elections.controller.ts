@@ -123,8 +123,7 @@ export class ElectionsController {
   @Post(':electionId/vote')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
-    summary:
-      'Emitir voto secreto en transacción atómica (VotingReceipt separado de Ballot)',
+    summary: 'Emitir voto secreto en transacción atómica (VotingReceipt separado de Ballot)',
   })
   castVote(
     @Param('organizationId') organizationId: string,

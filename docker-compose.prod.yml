@@ -50,6 +50,8 @@ services:
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?Set JWT_REFRESH_SECRET}
+      # Requires an HTTPS-terminating reverse proxy (Caddy/Traefik/Cloudflare/ALB) in front of web/api
+      # so browsers persist Secure HttpOnly refresh cookies.
       COOKIE_SECURE: 'true'
       COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
       S3_ENDPOINT: ${S3_ENDPOINT:?Set S3_ENDPOINT}
@@ -74,6 +76,7 @@ services:
     restart: unless-stopped
     depends_on:
       - api
+    # Terminate TLS upstream (reverse proxy / load balancer) when exposing publicly.
     ports:
       - '80:80'
 

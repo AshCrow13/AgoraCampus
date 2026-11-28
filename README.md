@@ -17,14 +17,14 @@ flowchart LR
 
 ## Stack Tecnológico
 
-| Capa | Tecnologías |
-| :--- | :--- |
-| **Monorepo** | `pnpm` workspaces + TypeScript `strict` + ESLint 9 + Prettier |
-| **Backend (`apps/api`)** | NestJS 11, Prisma 6, PostgreSQL 16, BullMQ/Redis 7, Socket.IO, Swagger/OpenAPI, Pino, Helmet, Throttler |
-| **Frontend (`apps/web`)** | React 19, Vite 6, Tailwind CSS v4, shadcn/ui, TanStack Query, React Hook Form + Zod, Recharts, Socket.IO Client |
-| **Compartido (`packages/shared`)** | Esquemas Zod, enums de roles (`ORG_ADMIN`, `VOCALIA`, `STUDENT`) y contratos API (`ESM` + `CJS`) |
-| **Infraestructura Local** | Docker Compose: PostgreSQL 16, Redis 7, MinIO (S3) y Mailpit (SMTP) |
-| **CI/CD** | GitHub Actions (`build`, `prisma validate`, `lint`, `typecheck`, `test`) |
+| Capa                               | Tecnologías                                                                                                     |
+| :--------------------------------- | :-------------------------------------------------------------------------------------------------------------- |
+| **Monorepo**                       | `pnpm` workspaces + TypeScript `strict` + ESLint 9 + Prettier                                                   |
+| **Backend (`apps/api`)**           | NestJS 11, Prisma 6, PostgreSQL 16, BullMQ/Redis 7, Socket.IO, Swagger/OpenAPI, Pino, Helmet, Throttler         |
+| **Frontend (`apps/web`)**          | React 19, Vite 6, Tailwind CSS v4, shadcn/ui, TanStack Query, React Hook Form + Zod, Recharts, Socket.IO Client |
+| **Compartido (`packages/shared`)** | Esquemas Zod, enums de roles (`ORG_ADMIN`, `VOCALIA`, `STUDENT`) y contratos API (`ESM` + `CJS`)                |
+| **Infraestructura Local**          | Docker Compose: PostgreSQL 16, Redis 7, MinIO (S3) y Mailpit (SMTP)                                             |
+| **CI/CD**                          | GitHub Actions (`build`, `prisma validate`, `lint`, `typecheck`, `test`)                                        |
 
 ## Estructura del Monorepo
 
@@ -46,6 +46,7 @@ agora-campus/
 ## Inicio Rápido Local
 
 ### Requisitos
+
 - **Node.js** >= 22
 - **pnpm** >= 10 (recomendado `12.x`)
 - **Docker** y **Docker Compose**
@@ -56,7 +57,7 @@ agora-campus/
 cp .env.example .env
 ```
 
-*(En Windows PowerShell: `Copy-Item .env.example .env`)*
+_(En Windows PowerShell: `Copy-Item .env.example .env`)_
 
 ### 2. Levantar infraestructura local
 
@@ -66,16 +67,16 @@ pnpm infra:up
 
 Servicios disponibles tras levantar `docker-compose.yml`:
 
-| Servicio | Endpoint / Puerto | Uso |
-| :--- | :--- | :--- |
-| **Frontend (`apps/web`)** | `http://localhost:5173` | Aplicación web |
-| **Backend API (`apps/api`)** | `http://localhost:3000/api/v1` | API REST |
-| **Swagger / OpenAPI** | `http://localhost:3000/api/docs` | Documentación interactiva |
-| **Healthcheck Readiness** | `http://localhost:3000/api/v1/health` | Estado de PostgreSQL y Redis |
-| **PostgreSQL 16** | `localhost:5432` | Base de datos principal |
-| **Redis 7** | `localhost:6379` | Colas BullMQ y pub/sub |
-| **MinIO API / Console** | `localhost:9000` / `http://localhost:9001` | Almacenamiento S3 local (`agora-campus`) |
-| **Mailpit UI / SMTP** | `http://localhost:8025` / `localhost:1025` | Correos de prueba |
+| Servicio                     | Endpoint / Puerto                          | Uso                                      |
+| :--------------------------- | :----------------------------------------- | :--------------------------------------- |
+| **Frontend (`apps/web`)**    | `http://localhost:5173`                    | Aplicación web                           |
+| **Backend API (`apps/api`)** | `http://localhost:3000/api/v1`             | API REST                                 |
+| **Swagger / OpenAPI**        | `http://localhost:3000/api/docs`           | Documentación interactiva                |
+| **Healthcheck Readiness**    | `http://localhost:3000/api/v1/health`      | Estado de PostgreSQL y Redis             |
+| **PostgreSQL 16**            | `localhost:5432`                           | Base de datos principal                  |
+| **Redis 7**                  | `localhost:6379`                           | Colas BullMQ y pub/sub                   |
+| **MinIO API / Console**      | `localhost:9000` / `http://localhost:9001` | Almacenamiento S3 local (`agora-campus`) |
+| **Mailpit UI / SMTP**        | `http://localhost:8025` / `localhost:1025` | Correos de prueba                        |
 
 ### 3. Instalar dependencias, migrar BD y cargar seed Demo
 
@@ -89,14 +90,14 @@ pnpm db:seed
 
 El seed es idempotente y crea 2 Centros de Estudiantes (`cee-inf-uach` y `cee-med-usur`), 6 carreras y 6 cuentas Demo (contraseña común: `AgoraDemo2026!`):
 
-| Rol | Correo | Organización |
-| :--- | :--- | :--- |
-| `SUPER_ADMIN` | `superadmin@agoracampus.dev` | Plataforma global |
-| `ORG_ADMIN` | `presidencia@alumnos.uach.cl` | CEE Informática — UACh |
-| `VOCALIA` | `vocalia@alumnos.uach.cl` | CEE Informática — UACh |
-| `STUDENT` | `estudiante@alumnos.uach.cl` | CEE Informática — UACh |
-| `ORG_ADMIN` | `directiva@med.usur.edu` | CEE Medicina — USur |
-| `STUDENT` | `alumno@med.usur.edu` | CEE Medicina — USur |
+| Rol           | Correo                        | Organización           |
+| :------------ | :---------------------------- | :--------------------- |
+| `SUPER_ADMIN` | `superadmin@agoracampus.dev`  | Plataforma global      |
+| `ORG_ADMIN`   | `presidencia@alumnos.uach.cl` | CEE Informática — UACh |
+| `VOCALIA`     | `vocalia@alumnos.uach.cl`     | CEE Informática — UACh |
+| `STUDENT`     | `estudiante@alumnos.uach.cl`  | CEE Informática — UACh |
+| `ORG_ADMIN`   | `directiva@med.usur.edu`      | CEE Medicina — USur    |
+| `STUDENT`     | `alumno@med.usur.edu`         | CEE Medicina — USur    |
 
 ### 4. Ejecutar entorno de desarrollo
 
@@ -106,19 +107,19 @@ pnpm dev
 
 ## Scripts Principales
 
-| Comando | Descripción |
-| :--- | :--- |
-| `pnpm dev` | Compila `@agora/shared` en modo watch y levanta API + Web |
-| `pnpm build` | Compila `shared`, `api` y `web` |
-| `pnpm typecheck` | Verificación estática TypeScript en todos los paquetes |
-| `pnpm lint` | Ejecuta ESLint en todo el monorepo |
-| `pnpm test` | Ejecuta pruebas unitarias y de componentes en `api` (Jest) y `web` (Vitest) |
-| `pnpm test:e2e` | Ejecuta pruebas E2E HTTP de la API contra PostgreSQL y Redis reales |
-| `pnpm db:generate` | Genera `@prisma/client` desde `apps/api/prisma/schema.prisma` |
-| `pnpm db:validate` | Valida sintaxis y consistencia del esquema Prisma |
-| `pnpm db:deploy` | Aplica migraciones SQL pendientes en PostgreSQL |
-| `pnpm db:seed` | Carga 2 CEE, carreras y usuarios Demo de forma idempotente |
-| `pnpm infra:up` / `pnpm infra:down` | Inicia o detiene los contenedores Docker locales |
+| Comando                             | Descripción                                                                 |
+| :---------------------------------- | :-------------------------------------------------------------------------- |
+| `pnpm dev`                          | Compila `@agora/shared` en modo watch y levanta API + Web                   |
+| `pnpm build`                        | Compila `shared`, `api` y `web`                                             |
+| `pnpm typecheck`                    | Verificación estática TypeScript en todos los paquetes                      |
+| `pnpm lint`                         | Ejecuta ESLint en todo el monorepo                                          |
+| `pnpm test`                         | Ejecuta pruebas unitarias y de componentes en `api` (Jest) y `web` (Vitest) |
+| `pnpm test:e2e`                     | Ejecuta pruebas E2E HTTP de la API contra PostgreSQL y Redis reales         |
+| `pnpm db:generate`                  | Genera `@prisma/client` desde `apps/api/prisma/schema.prisma`               |
+| `pnpm db:validate`                  | Valida sintaxis y consistencia del esquema Prisma                           |
+| `pnpm db:deploy`                    | Aplica migraciones SQL pendientes en PostgreSQL                             |
+| `pnpm db:seed`                      | Carga 2 CEE, carreras y usuarios Demo de forma idempotente                  |
+| `pnpm infra:up` / `pnpm infra:down` | Inicia o detiene los contenedores Docker locales                            |
 
 ## Roadmap por Hitos
 

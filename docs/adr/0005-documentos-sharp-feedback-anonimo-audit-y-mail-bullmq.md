@@ -25,9 +25,11 @@ El Hito 4 incorpora capacidades de operación cotidiana de un Centro de Estudian
 ## Consecuencias
 
 ### Positivas
+
 - Privacidad verificable por diseño en el buzón anónimo (ni siquiera la base de datos conserva relación con el remitente).
 - Cargas de imágenes ligeras y descargas directas desde almacenamiento de objetos sin saturar la API.
 - Despacho masivo resiliente fuera del ciclo síncrono HTTP.
 
 ### Negativas / Riesgos
+
 - Las URLs prefirmadas apuntan a `S3_ENDPOINT`; en despliegues en producción tras dominio público debe configurarse un endpoint S3 accesible para navegadores o proxied.

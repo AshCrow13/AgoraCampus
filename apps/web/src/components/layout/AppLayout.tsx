@@ -69,9 +69,7 @@ export function AppLayout() {
       }));
 
   const canViewMembers =
-    effectiveRole === 'SUPER_ADMIN' ||
-    effectiveRole === 'ORG_ADMIN' ||
-    effectiveRole === 'VOCALIA';
+    effectiveRole === 'SUPER_ADMIN' || effectiveRole === 'ORG_ADMIN' || effectiveRole === 'VOCALIA';
   const canManageOrg = effectiveRole === 'SUPER_ADMIN' || effectiveRole === 'ORG_ADMIN';
 
   const handleTenantChange = (nextOrgId: string | null) => {
@@ -266,7 +264,12 @@ export function AppLayout() {
               <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
             </div>
 
-            <Button variant="outline" size="sm" className="w-full" onClick={() => void handleLogout()}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full"
+              onClick={() => void handleLogout()}
+            >
               <LogOut className="h-4 w-4" />
               Cerrar sesión
             </Button>
