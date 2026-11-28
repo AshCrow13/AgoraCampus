@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { OrganizationsService } from './organizations.service';
@@ -73,6 +74,25 @@ describe('OrganizationsService', () => {
 
     await expect(
       service.createCareer('org-1', { code: 'ici', name: 'Informática' }),
+    ).rejects.toThrow(ConflictException);
+  });
+
+  it('maps Prisma P2002 to ConflictException on duplicate studentIdentifier', async () => {
+    prismaMock.membership.findFirst.mockResolvedValue({
+      id: 'mem-student',
+      organizationId: 'org-1',
+      role: 'STUDENT',
+      isActive: true,
+    });
+    prismaMock.membership.update.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+        code: 'P2002',
+        clientVersion: '6.19.3',
+      }),
+    );
+
+    await expect(
+      service.updateMembership('org-1', 'mem-student', { studentIdentifier: '19.842.115-4' }),
     ).rejects.toThrow(ConflictException);
   });
 });

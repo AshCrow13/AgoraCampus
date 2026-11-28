@@ -1,4 +1,5 @@
 import type { AuthMembership, AuthUser, LoginInput, OrgRole, RegisterInput } from '@agora/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import {
@@ -28,6 +29,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const ACTIVE_ORG_STORAGE_KEY = 'agora_active_org_id';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
   const [activeOrgId, setActiveOrgIdState] = useState<string | null>(() =>
@@ -97,28 +99,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (input: LoginInput): Promise<AuthUser> => {
       const response = await loginRequest(input);
+      queryClient.clear();
       setUser(response.user);
       syncDefaultOrg(response.user);
       return response.user;
     },
-    [syncDefaultOrg],
+    [queryClient, syncDefaultOrg],
   );
 
   const register = useCallback(
     async (input: RegisterInput): Promise<AuthUser> => {
       const response = await registerRequest(input);
+      queryClient.clear();
       setUser(response.user);
       syncDefaultOrg(response.user);
       return response.user;
     },
-    [syncDefaultOrg],
+    [queryClient, syncDefaultOrg],
   );
 
   const logout = useCallback(async (): Promise<void> => {
     await logoutRequest();
+    queryClient.clear();
     setUser(null);
     syncDefaultOrg(null);
-  }, [syncDefaultOrg]);
+  }, [queryClient, syncDefaultOrg]);
 
   const refreshUser = useCallback(async (): Promise<void> => {
     const nextUser = await fetchMe();

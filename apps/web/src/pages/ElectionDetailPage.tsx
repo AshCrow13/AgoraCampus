@@ -136,11 +136,16 @@ export function ElectionDetailPage() {
     );
   }
 
+  const nowMs = Date.now();
+  const startsAtMs = new Date(election.startsAt).getTime();
+  const endsAtMs = new Date(election.endsAt).getTime();
+  const notStartedYet = election.status === 'OPEN' && nowMs < startsAtMs;
   const canVote =
     election.status === 'OPEN' &&
     Boolean(activeMembership) &&
     !election.hasVoted &&
-    Date.now() < new Date(election.endsAt).getTime();
+    nowMs >= startsAtMs &&
+    nowMs < endsAtMs;
 
   return (
     <div className="space-y-6">
@@ -208,6 +213,13 @@ export function ElectionDetailPage() {
             </CardHeader>
 
             <CardContent className="space-y-4">
+              {notStartedYet && (
+                <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                  La votación se habilitará el{' '}
+                  <strong>{new Date(election.startsAt).toLocaleString()}</strong>.
+                </p>
+              )}
+
               {election.status === 'OPEN' && canVote && (
                 <>
                   <div className="space-y-2">

@@ -26,6 +26,7 @@ import { StorageModule } from './storage/storage.module';
       useFactory: (configService: ConfigService<EnvConfig, true>) => {
         const isDev = configService.get('NODE_ENV', { infer: true }) === 'development';
         return {
+          forRoutes: ['{*splat}'],
           pinoHttp: {
             level: configService.get('LOG_LEVEL', { infer: true }),
             redact: ['req.headers.authorization', 'req.headers.cookie'],

@@ -12,7 +12,7 @@ import { ElectionsService } from './elections.service';
 describe('ElectionsService', () => {
   let service: ElectionsService;
   let prismaMock: {
-    election: { findFirst: jest.Mock; update: jest.Mock };
+    election: { findFirst: jest.Mock; update: jest.Mock; updateMany: jest.Mock };
     electionOption: { findFirst: jest.Mock };
     votingReceipt: { findUnique: jest.Mock; findFirst: jest.Mock; create: jest.Mock; count: jest.Mock };
     ballot: { create: jest.Mock; groupBy: jest.Mock };
@@ -37,7 +37,7 @@ describe('ElectionsService', () => {
 
   beforeEach(async () => {
     prismaMock = {
-      election: { findFirst: jest.fn(), update: jest.fn() },
+      election: { findFirst: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
       electionOption: { findFirst: jest.fn() },
       votingReceipt: {
         findUnique: jest.fn(),
@@ -225,6 +225,7 @@ describe('ElectionsService', () => {
       sha256: 'abc123sha256',
     });
 
+    prismaMock.election.updateMany.mockResolvedValue({ count: 1 });
     await service.closeElection('org-1', 'el-1', 'AUTO_JOB');
 
     expect(storageMock.uploadBuffer).toHaveBeenCalledWith(
@@ -236,11 +237,32 @@ describe('ElectionsService', () => {
     expect(prismaMock.election.update).toHaveBeenCalledWith({
       where: { id: 'el-1' },
       data: expect.objectContaining({
-        status: 'CLOSED',
         tallySha256: 'abc123sha256',
         minutesObjectKey: 'orgs/org-1/elections/el-1/acta.pdf',
       }),
     });
+  });
+
+  it('skips PDF generation when concurrent closeElection already transitioned status', async () => {
+    const now = new Date();
+    prismaMock.election.findFirst.mockResolvedValue({
+      id: 'el-1',
+      organizationId: 'org-1',
+      title: 'Elección CEE',
+      description: 'Desc',
+      status: 'OPEN',
+      startsAt: new Date(now.getTime() - 10_000),
+      endsAt: now,
+      closeJobId: null,
+      organization: { name: 'CEE Informática', slug: 'cee-inf-uach' },
+      options: [],
+    });
+    prismaMock.election.updateMany.mockResolvedValue({ count: 0 });
+
+    await service.closeElection('org-1', 'el-1', 'AUTO_JOB');
+
+    expect(minutesMock.generateMinutesPdf).not.toHaveBeenCalled();
+    expect(storageMock.uploadBuffer).not.toHaveBeenCalled();
   });
 
   it('verifies receipt codes accurately', async () => {

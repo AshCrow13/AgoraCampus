@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+export const DEV_JWT_ACCESS_SECRET = 'dev-agora-access-secret-change-me-32chars';
+export const DEV_JWT_REFRESH_SECRET = 'dev-agora-refresh-secret-change-me-32chars';
+
 const optionalNonEmptyString = z.preprocess(
   (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
   z.string().trim().min(1).optional(),
@@ -12,6 +15,13 @@ const booleanFromEnv = (defaultValue: boolean) =>
     if (typeof value === 'string') return value.toLowerCase() === 'true';
     return defaultValue;
   }, z.boolean());
+
+const optionalBooleanFromEnv = z.preprocess((value) => {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') return value.toLowerCase() === 'true';
+  return undefined;
+}, z.boolean().optional());
 
 export const envSchema = z
   .object({
@@ -27,19 +37,14 @@ export const envSchema = z
     REDIS_URL: z.string().min(1).default('redis://localhost:6379'),
     THROTTLE_TTL_MS: z.coerce.number().int().positive().default(60000),
     THROTTLE_LIMIT: z.coerce.number().int().positive().default(120),
-    JWT_ACCESS_SECRET: z
-      .string()
-      .min(16)
-      .default('dev-agora-access-secret-change-me-32chars'),
+    JWT_ACCESS_SECRET: z.string().min(16).default(DEV_JWT_ACCESS_SECRET),
     JWT_ACCESS_EXPIRES_IN: z.string().trim().min(2).default('15m'),
-    JWT_REFRESH_SECRET: z
-      .string()
-      .min(16)
-      .default('dev-agora-refresh-secret-change-me-32chars'),
+    JWT_REFRESH_SECRET: z.string().min(16).default(DEV_JWT_REFRESH_SECRET),
     JWT_REFRESH_EXPIRES_IN: z.string().trim().min(2).default('7d'),
     COOKIE_DOMAIN: optionalNonEmptyString,
     COOKIE_SECURE: booleanFromEnv(false),
     DEMO_MODE: booleanFromEnv(true),
+    SWAGGER_ENABLED: optionalBooleanFromEnv,
     S3_ENDPOINT: z.string().trim().min(1).default('http://localhost:9000'),
     S3_REGION: z.string().trim().min(1).default('us-east-1'),
     S3_BUCKET: z.string().trim().min(1).default('agora-campus'),
@@ -51,7 +56,45 @@ export const envSchema = z
     ...env,
     // Never expose demo shortcuts in production regardless of env flag.
     DEMO_MODE: env.NODE_ENV === 'production' ? false : env.DEMO_MODE,
-  }));
+    SWAGGER_ENABLED: env.SWAGGER_ENABLED ?? env.NODE_ENV !== 'production',
+  }))
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== 'production') {
+      return;
+    }
+
+    if (env.JWT_ACCESS_SECRET === DEV_JWT_ACCESS_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_ACCESS_SECRET'],
+        message: 'Must not use default development secret in production',
+      });
+    }
+
+    if (env.JWT_REFRESH_SECRET === DEV_JWT_REFRESH_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_REFRESH_SECRET'],
+        message: 'Must not use default development secret in production',
+      });
+    }
+
+    if (env.S3_ACCESS_KEY === 'minioadmin' || env.S3_SECRET_KEY === 'minioadmin') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['S3_ACCESS_KEY'],
+        message: 'Must not use default minioadmin credentials in production',
+      });
+    }
+
+    if (!env.COOKIE_SECURE) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['COOKIE_SECURE'],
+        message: 'COOKIE_SECURE must be true in production',
+      });
+    }
+  });
 
 export type EnvConfig = z.infer<typeof envSchema>;
 

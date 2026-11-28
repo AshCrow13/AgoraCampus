@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 
 import { AppModule } from './app.module';
+import { REFRESH_TOKEN_COOKIE_NAME } from './auth/auth.constants';
 import type { EnvConfig } from './config/env.schema';
 
 async function bootstrap(): Promise<void> {
@@ -40,20 +41,22 @@ async function bootstrap(): Promise<void> {
   );
   app.enableShutdownHooks();
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Agora Campus API')
-    .setDescription(
-      'API SaaS multi-tenant para la gestión de Centros de Estudiantes universitarios',
-    )
-    .setVersion('0.1.0')
-    .addBearerAuth()
-    .addCookieAuth('refresh_token')
-    .build();
+  if (configService.get('SWAGGER_ENABLED', { infer: true })) {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Agora Campus API')
+      .setDescription(
+        'API SaaS multi-tenant para la gestión de Centros de Estudiantes universitarios',
+      )
+      .setVersion('0.1.0')
+      .addBearerAuth()
+      .addCookieAuth(REFRESH_TOKEN_COOKIE_NAME)
+      .build();
 
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('api/docs', app, document, {
-    jsonDocumentUrl: 'api/docs-json',
-  });
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('api/docs', app, document, {
+      jsonDocumentUrl: 'api/docs-json',
+    });
+  }
 
   await app.listen(port);
   logger.log(`Agora Campus API listening on http://localhost:${port}/${apiPrefix}`, 'Bootstrap');

@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { CareerSummary, MemberItem, OrganizationDetail } from '@agora/shared';
-import type { Career, Organization } from '@prisma/client';
+import { type Career, type Organization, Prisma } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
 import type {
@@ -302,34 +302,44 @@ export class OrganizationsService {
       }
     }
 
-    const updated = await this.prisma.membership.update({
-      where: { id: target.id },
-      data: {
-        ...(dto.role !== undefined ? { role: dto.role } : {}),
-        ...(dto.careerId !== undefined ? { careerId: dto.careerId } : {}),
-        ...(dto.studentIdentifier !== undefined
-          ? { studentIdentifier: dto.studentIdentifier?.trim() || null }
-          : {}),
-        ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            email: true,
-            firstName: true,
-            lastName: true,
+    let updated;
+    try {
+      updated = await this.prisma.membership.update({
+        where: { id: target.id },
+        data: {
+          ...(dto.role !== undefined ? { role: dto.role } : {}),
+          ...(dto.careerId !== undefined ? { careerId: dto.careerId } : {}),
+          ...(dto.studentIdentifier !== undefined
+            ? { studentIdentifier: dto.studentIdentifier?.trim() || null }
+            : {}),
+          ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+        },
+        include: {
+          user: {
+            select: {
+              id: true,
+              email: true,
+              firstName: true,
+              lastName: true,
+            },
+          },
+          career: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+            },
           },
         },
-        career: {
-          select: {
-            id: true,
-            code: true,
-            name: true,
-          },
-        },
-      },
-    });
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException(
+          'El identificador estudiantil ya está registrado en esta organización',
+        );
+      }
+      throw error;
+    }
 
     return {
       id: updated.id,

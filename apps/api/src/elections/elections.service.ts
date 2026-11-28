@@ -379,6 +379,26 @@ export class ElectionsService {
       return null;
     }
 
+    const closedAt = new Date();
+    const transition = await this.prisma.election.updateMany({
+      where: {
+        id: election.id,
+        organizationId,
+        status: { in: ['DRAFT', 'SCHEDULED', 'OPEN'] },
+      },
+      data: {
+        status: 'CLOSED',
+        closedAt,
+      },
+    });
+
+    if (transition.count === 0) {
+      if (user) {
+        return this.getElectionDetail(organizationId, election.id, user, membership);
+      }
+      return null;
+    }
+
     if (trigger === 'MANUAL' && election.closeJobId) {
       try {
         const scheduledJob = await this.electionsQueue.getJob(election.closeJobId);
@@ -390,7 +410,6 @@ export class ElectionsService {
       }
     }
 
-    const closedAt = new Date();
     const tally = await this.computeTally(organizationId, election.id, election.options);
     const pdf = await this.minutesService.generateMinutesPdf({
       organizationName: election.organization.name,
@@ -420,8 +439,6 @@ export class ElectionsService {
     await this.prisma.election.update({
       where: { id: election.id },
       data: {
-        status: 'CLOSED',
-        closedAt,
         tallySha256: uploaded.sha256,
         minutesObjectKey: uploaded.key,
         minutesGeneratedAt: new Date(),

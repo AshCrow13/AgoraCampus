@@ -1,17 +1,19 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
   GraduationCap,
   LayoutDashboard,
   LogOut,
+  Menu,
   QrCode,
   Settings,
   Shield,
   Users,
   Vote,
+  X,
 } from 'lucide-react';
-import { useEffect } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,7 +24,10 @@ import { cn } from '@/lib/utils';
 
 export function AppLayout() {
   const { user, activeOrgId, setActiveOrgId, activeMembership, effectiveRole, logout } = useAuth();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const superAdminOrgsQuery = useQuery({
     queryKey: ['superadmin-organizations'],
@@ -43,7 +48,8 @@ export function AppLayout() {
   });
 
   const activeOrg = activeOrgDetailQuery.data;
-  const accentColor = activeOrg?.branding.primaryColor ?? activeMembership?.branding.primaryColor ?? '#1e3a8a';
+  const accentColor =
+    activeOrg?.branding.primaryColor ?? activeMembership?.branding.primaryColor ?? '#1e3a8a';
 
   const tenantOptions = user?.isSuperAdmin
     ? (superAdminOrgsQuery.data ?? []).map((org) => ({
@@ -63,6 +69,16 @@ export function AppLayout() {
     effectiveRole === 'VOCALIA';
   const canManageOrg = effectiveRole === 'SUPER_ADMIN' || effectiveRole === 'ORG_ADMIN';
 
+  const handleTenantChange = (nextOrgId: string | null) => {
+    setActiveOrgId(nextOrgId);
+    void queryClient.invalidateQueries();
+    if (location.pathname.startsWith('/app/elections/')) {
+      navigate('/app/elections');
+    } else if (location.pathname.startsWith('/app/assemblies/')) {
+      navigate('/app/assemblies');
+    }
+  };
+
   const handleLogout = async () => {
     await logout();
     navigate('/login', { replace: true });
@@ -80,10 +96,37 @@ export function AppLayout() {
     <div className="min-h-screen bg-background text-foreground">
       <div className="h-1.5 w-full" style={{ backgroundColor: accentColor }} />
 
+      <div className="flex items-center justify-between border-b bg-card px-4 py-3 lg:hidden">
+        <div className="flex items-center gap-2.5">
+          <div
+            className="flex h-8 w-8 items-center justify-center rounded-md text-xs font-bold text-white"
+            style={{ backgroundColor: accentColor }}
+          >
+            AC
+          </div>
+          <span className="text-sm font-semibold">
+            {activeOrg?.shortName ?? activeOrg?.name ?? 'Agora Campus'}
+          </span>
+        </div>
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={() => setMobileNavOpen((open) => !open)}
+          aria-label={mobileNavOpen ? 'Cerrar menú' : 'Abrir menú'}
+        >
+          {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+        </Button>
+      </div>
+
       <div className="mx-auto grid min-h-[calc(100vh-6px)] max-w-7xl lg:grid-cols-[260px_1fr]">
-        <aside className="flex flex-col justify-between border-r bg-card/70 p-5">
+        <aside
+          className={cn(
+            'flex-col justify-between border-r bg-card/70 p-5 lg:flex',
+            mobileNavOpen ? 'flex border-b lg:border-b-0' : 'hidden',
+          )}
+        >
           <div className="space-y-6">
-            <div className="flex items-center gap-3">
+            <div className="hidden items-center gap-3 lg:flex">
               <div
                 className="flex h-10 w-10 items-center justify-center rounded-lg font-bold text-white shadow-xs"
                 style={{ backgroundColor: accentColor }}
@@ -105,7 +148,7 @@ export function AppLayout() {
                 </label>
                 <Select
                   value={activeOrgId ?? ''}
-                  onChange={(e) => setActiveOrgId(e.target.value || null)}
+                  onChange={(e) => handleTenantChange(e.target.value || null)}
                   aria-label="Seleccionar Centro de Estudiantes"
                 >
                   {tenantOptions.map((opt) => (
@@ -117,7 +160,7 @@ export function AppLayout() {
               </div>
             )}
 
-            <nav className="space-y-1">
+            <nav className="space-y-1" onClick={() => setMobileNavOpen(false)}>
               <NavLink to="/app" end className={navLinkClass}>
                 <LayoutDashboard className="h-4 w-4" />
                 Resumen
@@ -167,7 +210,7 @@ export function AppLayout() {
             </nav>
           </div>
 
-          <div className="space-y-3 border-t pt-4">
+          <div className="mt-6 space-y-3 border-t pt-4">
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <p className="truncate text-sm font-medium">
@@ -190,7 +233,7 @@ export function AppLayout() {
           </div>
         </aside>
 
-        <main className="p-6 lg:p-8">
+        <main className="p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>

@@ -19,10 +19,15 @@ interface JoinAssemblyPayload {
   assemblyId?: string;
 }
 
+const WS_CORS_ORIGINS = (process.env.CORS_ORIGINS ?? 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 @WebSocketGateway({
   namespace: '/assemblies',
   cors: {
-    origin: true,
+    origin: WS_CORS_ORIGINS,
     credentials: true,
   },
 })
