@@ -5,11 +5,16 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 
+import { ActivitiesModule } from './activities/activities.module';
 import { AssembliesModule } from './assemblies/assemblies.module';
+import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { type EnvConfig, validateEnv } from './config/env.schema';
+import { DocumentsModule } from './documents/documents.module';
 import { ElectionsModule } from './elections/elections.module';
+import { FeedbackModule } from './feedback/feedback.module';
 import { HealthModule } from './health/health.module';
+import { MailModule } from './mail/mail.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { StorageModule } from './storage/storage.module';
@@ -69,11 +74,16 @@ import { StorageModule } from './storage/storage.module';
     }),
     PrismaModule,
     StorageModule,
+    AuditModule,
     HealthModule,
     AuthModule,
     OrganizationsModule,
     ElectionsModule,
     AssembliesModule,
+    ActivitiesModule,
+    DocumentsModule,
+    FeedbackModule,
+    MailModule,
   ],
   providers: [
     {

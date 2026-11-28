@@ -1,8 +1,11 @@
 import {
   assemblyCheckInSchema,
   castVoteSchema,
+  createActivitySchema,
   createAssemblySchema,
   createElectionSchema,
+  createFeedbackSchema,
+  createMailBroadcastSchema,
   createOrganizationSchema,
   healthResponseSchema,
   loginSchema,
@@ -70,5 +73,26 @@ describe('web utils and shared contract', () => {
       }).success,
     ).toBe(true);
     expect(assemblyCheckInSchema.safeParse({ token: 'v1.asm.1.abcdef123456' }).success).toBe(true);
+    expect(
+      createActivitySchema.safeParse({
+        title: 'Taller Docker',
+        startsAt: '2026-12-01T18:00:00.000Z',
+        endsAt: '2026-12-01T20:00:00.000Z',
+      }).success,
+    ).toBe(true);
+    expect(
+      createFeedbackSchema.safeParse({
+        category: 'SUGERENCIA',
+        subject: 'Sala de estudio',
+        message: 'Propuesta de extensión horaria en época de pruebas.',
+        isAnonymous: true,
+      }).success,
+    ).toBe(true);
+    expect(
+      createMailBroadcastSchema.safeParse({
+        subject: 'Convocatoria',
+        bodyText: 'Estimada comunidad, les invitamos a participar.',
+      }).success,
+    ).toBe(true);
   });
 });

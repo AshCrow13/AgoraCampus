@@ -24,6 +24,21 @@ const AssembliesPage = lazy(() =>
 const AssemblyDetailPage = lazy(() =>
   import('@/pages/AssemblyDetailPage').then((m) => ({ default: m.AssemblyDetailPage })),
 );
+const ActivitiesPage = lazy(() =>
+  import('@/pages/ActivitiesPage').then((m) => ({ default: m.ActivitiesPage })),
+);
+const DocumentsPage = lazy(() =>
+  import('@/pages/DocumentsPage').then((m) => ({ default: m.DocumentsPage })),
+);
+const FeedbackPage = lazy(() =>
+  import('@/pages/FeedbackPage').then((m) => ({ default: m.FeedbackPage })),
+);
+const MailBroadcastsPage = lazy(() =>
+  import('@/pages/MailBroadcastsPage').then((m) => ({ default: m.MailBroadcastsPage })),
+);
+const AuditLogsPage = lazy(() =>
+  import('@/pages/AuditLogsPage').then((m) => ({ default: m.AuditLogsPage })),
+);
 const CareersPage = lazy(() =>
   import('@/pages/CareersPage').then((m) => ({ default: m.CareersPage })),
 );
@@ -101,6 +116,25 @@ export function App() {
               <Route path="elections/:electionId" element={<ElectionDetailPage />} />
               <Route path="assemblies" element={<AssembliesPage />} />
               <Route path="assemblies/:assemblyId" element={<AssemblyDetailPage />} />
+              <Route path="activities" element={<ActivitiesPage />} />
+              <Route path="documents" element={<DocumentsPage />} />
+              <Route path="feedback" element={<FeedbackPage />} />
+              <Route
+                path="mail"
+                element={
+                  <RequireRole roles={['ORG_ADMIN', 'VOCALIA', 'SUPER_ADMIN']}>
+                    <MailBroadcastsPage />
+                  </RequireRole>
+                }
+              />
+              <Route
+                path="audit"
+                element={
+                  <RequireRole roles={['ORG_ADMIN', 'VOCALIA', 'SUPER_ADMIN']}>
+                    <AuditLogsPage />
+                  </RequireRole>
+                }
+              />
               <Route path="careers" element={<CareersPage />} />
               <Route
                 path="members"

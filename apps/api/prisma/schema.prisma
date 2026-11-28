@@ -35,6 +35,44 @@ enum AssemblyStatus {
   CANCELLED
 }
 
+enum ActivityStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+}
+
+enum DocumentCategory {
+  ACTA
+  ESTATUTO
+  PRESUPUESTO
+  COMUNICADO
+  AFICHE
+  OTRO
+}
+
+enum FeedbackStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  ARCHIVED
+}
+
+enum FeedbackCategory {
+  SUGERENCIA
+  RECLAMO
+  BIENESTAR
+  ACADEMICO
+  OTRO
+}
+
+enum MailBroadcastStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
 model Organization {
   id              String         @id @default(cuid())
   slug            String         @unique
@@ -56,8 +94,14 @@ model Organization {
   electionOptions     ElectionOption[]
   votingReceipts      VotingReceipt[]
   ballots             Ballot[]
-  assemblies          Assembly[]
-  assemblyAttendances AssemblyAttendance[]
+  assemblies            Assembly[]
+  assemblyAttendances   AssemblyAttendance[]
+  activities            Activity[]
+  activityRegistrations ActivityRegistration[]
+  documents             Document[]
+  feedbackSubmissions   FeedbackSubmission[]
+  auditLogs             AuditLog[]
+  mailBroadcasts        MailBroadcast[]
 
   @@map("organizations")
 }
@@ -94,6 +138,10 @@ model User {
   refreshTokens     RefreshToken[]
   createdElections  Election[]
   createdAssemblies Assembly[]
+  createdActivities Activity[]
+  uploadedDocuments Document[]
+  auditLogs         AuditLog[]
+  mailBroadcasts    MailBroadcast[]
 
   @@map("users")
 }
@@ -112,8 +160,10 @@ model Membership {
   organization        Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   career              Career?              @relation(fields: [careerId], references: [id], onDelete: SetNull)
-  votingReceipts      VotingReceipt[]
-  assemblyAttendances AssemblyAttendance[]
+  votingReceipts        VotingReceipt[]
+  assemblyAttendances   AssemblyAttendance[]
+  activityRegistrations ActivityRegistration[]
+  feedbackSubmissions   FeedbackSubmission[]
 
   @@unique([organizationId, userId])
   @@unique([organizationId, studentIdentifier])
@@ -262,4 +312,134 @@ model AssemblyAttendance {
   @@unique([assemblyId, membershipId])
   @@index([organizationId, assemblyId])
   @@map("assembly_attendances")
+}
+
+model Activity {
+  id              String         @id @default(cuid())
+  organizationId  String
+  title           String
+  description     String?
+  location        String?
+  category        String         @default("GENERAL")
+  status          ActivityStatus @default(PUBLISHED)
+  startsAt        DateTime
+  endsAt          DateTime
+  capacity        Int?
+  createdByUserId String
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  organization  Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy     User                   @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+  registrations ActivityRegistration[]
+
+  @@index([organizationId, startsAt])
+  @@index([organizationId, status])
+  @@map("activities")
+}
+
+model ActivityRegistration {
+  id             String   @id @default(cuid())
+  organizationId String
+  activityId     String
+  membershipId   String
+  registeredAt   DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  activity     Activity     @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  membership   Membership   @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, membershipId])
+  @@index([organizationId, activityId])
+  @@map("activity_registrations")
+}
+
+model Document {
+  id                 String           @id @default(cuid())
+  organizationId     String
+  title              String
+  description        String?
+  category           DocumentCategory @default(OTRO)
+  fileName           String
+  mimeType           String
+  sizeBytes          Int
+  objectKey          String           @unique
+  thumbnailObjectKey String?
+  sha256             String
+  uploadedByUserId   String
+  isPublicToMembers  Boolean          @default(true)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  uploadedBy   User         @relation(fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, category])
+  @@index([organizationId, createdAt])
+  @@map("documents")
+}
+
+model FeedbackSubmission {
+  id                      String           @id @default(cuid())
+  organizationId          String
+  category                FeedbackCategory @default(SUGERENCIA)
+  subject                 String
+  message                 String
+  isAnonymous             Boolean          @default(true)
+  submittedByMembershipId String?
+  trackingCode            String           @unique
+  status                  FeedbackStatus   @default(OPEN)
+  adminResponse           String?
+  respondedAt             DateTime?
+  createdAt               DateTime         @default(now())
+  updatedAt               DateTime         @updatedAt
+
+  organization            Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  submittedByMembership   Membership?  @relation(fields: [submittedByMembershipId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status])
+  @@index([organizationId, createdAt])
+  @@map("feedback_submissions")
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String?
+  actorUserId    String?
+  action         String
+  entityType     String
+  entityId       String?
+  metadata       Json?
+  ipAddress      String?
+  createdAt      DateTime @default(now())
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor        User?         @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model MailBroadcast {
+  id              String              @id @default(cuid())
+  organizationId  String
+  createdByUserId String
+  subject         String
+  bodyText        String
+  targetRole      OrgRole?
+  status          MailBroadcastStatus @default(QUEUED)
+  totalRecipients Int                 @default(0)
+  sentCount       Int                 @default(0)
+  failedCount     Int                 @default(0)
+  jobId           String?
+  completedAt     DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User         @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, createdAt])
+  @@map("mail_broadcasts")
 }

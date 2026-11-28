@@ -1,27 +1,40 @@
 import {
+  type ActivityItem,
   type AssemblyCheckInResponse,
   type AssemblyDetail,
   type AssemblyQrToken,
   type AssemblySummary,
+  type AuditLogItem,
   type AuthResponse,
   authResponseSchema,
   type AuthUser,
   type CareerSummary,
+  type CreateActivityInput,
   type CreateAssemblyInput,
   type CreateCareerInput,
   type CreateElectionInput,
+  type CreateFeedbackInput,
+  type CreateMailBroadcastInput,
   type CreateOrganizationInput,
   type DemoAccountsResponse,
   demoAccountsResponseSchema,
+  type DocumentCategory,
+  type DocumentItem,
+  type DocumentPresignedResponse,
   type ElectionDetail,
   type ElectionMinutesResponse,
   type ElectionSummary,
+  type FeedbackItem,
+  type FeedbackTrackResponse,
   type HealthResponse,
   healthResponseSchema,
   type LoginInput,
+  type MailBroadcastItem,
   type MemberItem,
   type OrganizationDetail,
   type RegisterInput,
+  type RespondFeedbackInput,
+  type UpdateActivityInput,
   type UpdateCareerInput,
   type UpdateMembershipInput,
   type UpdateOrganizationInput,
@@ -107,7 +120,9 @@ export async function apiFetch<T>(
       credentials: 'include',
       headers: {
         Accept: 'application/json',
-        ...(rest.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(rest.body && !(rest.body instanceof FormData)
+          ? { 'Content-Type': 'application/json' }
+          : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...headers,
       },
@@ -438,4 +453,141 @@ export async function checkInAssembly(
       body: JSON.stringify({ token }),
     },
   );
+}
+
+export async function fetchActivities(organizationId: string): Promise<ActivityItem[]> {
+  return apiFetch<ActivityItem[]>(`/organizations/${organizationId}/activities`);
+}
+
+export async function createActivity(
+  organizationId: string,
+  input: CreateActivityInput,
+): Promise<ActivityItem> {
+  return apiFetch<ActivityItem>(`/organizations/${organizationId}/activities`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateActivity(
+  organizationId: string,
+  activityId: string,
+  input: UpdateActivityInput,
+): Promise<ActivityItem> {
+  return apiFetch<ActivityItem>(`/organizations/${organizationId}/activities/${activityId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function registerForActivity(
+  organizationId: string,
+  activityId: string,
+): Promise<ActivityItem> {
+  return apiFetch<ActivityItem>(
+    `/organizations/${organizationId}/activities/${activityId}/register`,
+    { method: 'POST' },
+  );
+}
+
+export async function unregisterFromActivity(
+  organizationId: string,
+  activityId: string,
+): Promise<ActivityItem> {
+  return apiFetch<ActivityItem>(
+    `/organizations/${organizationId}/activities/${activityId}/register`,
+    { method: 'DELETE' },
+  );
+}
+
+export async function fetchDocuments(
+  organizationId: string,
+  category?: DocumentCategory,
+): Promise<DocumentItem[]> {
+  const qs = category ? `?${new URLSearchParams({ category }).toString()}` : '';
+  return apiFetch<DocumentItem[]>(`/organizations/${organizationId}/documents${qs}`);
+}
+
+export async function uploadDocument(
+  organizationId: string,
+  formData: FormData,
+): Promise<DocumentItem> {
+  return apiFetch<DocumentItem>(`/organizations/${organizationId}/documents`, {
+    method: 'POST',
+    body: formData,
+  });
+}
+
+export async function fetchDocumentPresignedUrls(
+  organizationId: string,
+  documentId: string,
+): Promise<DocumentPresignedResponse> {
+  return apiFetch<DocumentPresignedResponse>(
+    `/organizations/${organizationId}/documents/${documentId}/presigned-url`,
+  );
+}
+
+export async function deleteDocument(
+  organizationId: string,
+  documentId: string,
+): Promise<{ deleted: true }> {
+  return apiFetch<{ deleted: true }>(`/organizations/${organizationId}/documents/${documentId}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function submitFeedback(
+  organizationId: string,
+  input: CreateFeedbackInput,
+): Promise<FeedbackItem> {
+  return apiFetch<FeedbackItem>(`/organizations/${organizationId}/feedback`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export async function trackFeedback(
+  organizationId: string,
+  code: string,
+): Promise<FeedbackTrackResponse> {
+  const params = new URLSearchParams({ code });
+  return apiFetch<FeedbackTrackResponse>(
+    `/organizations/${organizationId}/feedback/track?${params.toString()}`,
+  );
+}
+
+export async function fetchFeedbackInbox(organizationId: string): Promise<FeedbackItem[]> {
+  return apiFetch<FeedbackItem[]>(`/organizations/${organizationId}/feedback`);
+}
+
+export async function respondFeedback(
+  organizationId: string,
+  feedbackId: string,
+  input: RespondFeedbackInput,
+): Promise<FeedbackItem> {
+  return apiFetch<FeedbackItem>(
+    `/organizations/${organizationId}/feedback/${feedbackId}/respond`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export async function fetchAuditLogs(organizationId: string): Promise<AuditLogItem[]> {
+  return apiFetch<AuditLogItem[]>(`/organizations/${organizationId}/audit-logs`);
+}
+
+export async function fetchMailBroadcasts(organizationId: string): Promise<MailBroadcastItem[]> {
+  return apiFetch<MailBroadcastItem[]>(`/organizations/${organizationId}/mail/broadcasts`);
+}
+
+export async function createMailBroadcast(
+  organizationId: string,
+  input: CreateMailBroadcastInput,
+): Promise<MailBroadcastItem> {
+  return apiFetch<MailBroadcastItem>(`/organizations/${organizationId}/mail/broadcasts`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
 }

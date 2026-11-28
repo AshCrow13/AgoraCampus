@@ -1,8 +1,11 @@
 import { randomBytes } from 'node:crypto';
 
 import {
+  ActivityStatus,
   AssemblyStatus,
   ElectionStatus,
+  FeedbackCategory,
+  FeedbackStatus,
   IdentifierType,
   OrgRole,
   PrismaClient,
@@ -327,8 +330,95 @@ async function seed(): Promise<void> {
     }
   }
 
+  const demoActivities = [
+    {
+      organizationId: ceeInf.id,
+      createdByUserId: userIdByEmail.get('presidencia@alumnos.uach.cl')!,
+      title: 'Taller Introductorio de Docker y Arquitectura Web',
+      description: 'Sesión práctica organizada por la Vocalía Académica de CEE Informática.',
+      location: 'Laboratorio 3 — Edificio 9000',
+      category: 'ACADEMICO',
+      capacity: 30,
+    },
+    {
+      organizationId: ceeMed.id,
+      createdByUserId: userIdByEmail.get('directiva@med.usur.edu')!,
+      title: 'Operativo de Salud Preventiva Campus Sur',
+      description: 'Jornada de voluntariado estudiantil abierta a carreras de la salud.',
+      location: 'Explanada Central Campus Sur',
+      category: 'BIENESTAR',
+      capacity: 40,
+    },
+  ];
+
+  for (const act of demoActivities) {
+    const existing = await prisma.activity.findFirst({
+      where: {
+        organizationId: act.organizationId,
+        title: act.title,
+      },
+    });
+
+    if (!existing) {
+      await prisma.activity.create({
+        data: {
+          organizationId: act.organizationId,
+          createdByUserId: act.createdByUserId,
+          title: act.title,
+          description: act.description,
+          location: act.location,
+          category: act.category,
+          status: ActivityStatus.PUBLISHED,
+          startsAt: new Date(now + 48 * 60 * 60 * 1000),
+          endsAt: new Date(now + 50 * 60 * 60 * 1000),
+          capacity: act.capacity,
+        },
+      });
+    }
+  }
+
+  const demoFeedbacks = [
+    {
+      organizationId: ceeInf.id,
+      trackingCode: 'FB-DEMO-UACH',
+      category: FeedbackCategory.SUGERENCIA,
+      subject: 'Extensión de horario en sala de estudio',
+      message: 'Sería ideal extender el acceso hasta las 21:00 durante semanas de certámenes.',
+      status: FeedbackStatus.IN_REVIEW,
+      adminResponse: 'Lo estamos coordinando con Dirección de Escuela para este mes.',
+    },
+    {
+      organizationId: ceeMed.id,
+      trackingCode: 'FB-DEMO-USUR',
+      category: FeedbackCategory.BIENESTAR,
+      subject: 'Microondas adicionales en casino de salud',
+      message: 'En horario de almuerzo se generan filas largas en el segundo piso.',
+      status: FeedbackStatus.OPEN,
+      adminResponse: null,
+    },
+  ];
+
+  for (const fb of demoFeedbacks) {
+    await prisma.feedbackSubmission.upsert({
+      where: { trackingCode: fb.trackingCode },
+      update: {},
+      create: {
+        organizationId: fb.organizationId,
+        trackingCode: fb.trackingCode,
+        category: fb.category,
+        subject: fb.subject,
+        message: fb.message,
+        isAnonymous: true,
+        submittedByMembershipId: null,
+        status: fb.status,
+        adminResponse: fb.adminResponse,
+        respondedAt: fb.adminResponse ? new Date() : null,
+      },
+    });
+  }
+
   console.log(
-    'Seed completed: 2 CEE organizations, 6 careers, 6 demo users, demo elections and assemblies.',
+    'Seed completed: 2 CEE organizations, 6 careers, 6 demo users, elections, assemblies, activities and feedback.',
   );
 }
 

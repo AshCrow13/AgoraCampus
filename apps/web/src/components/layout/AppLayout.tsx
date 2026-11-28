@@ -1,11 +1,16 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
+  CalendarDays,
+  FolderOpen,
   GraduationCap,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
+  MessageSquareLock,
   QrCode,
+  ScrollText,
   Settings,
   Shield,
   Users,
@@ -177,6 +182,41 @@ export function AppLayout() {
                 <NavLink to="/app/assemblies" className={navLinkClass}>
                   <QrCode className="h-4 w-4" />
                   Asambleas
+                </NavLink>
+              )}
+
+              {activeOrgId && (
+                <NavLink to="/app/activities" className={navLinkClass}>
+                  <CalendarDays className="h-4 w-4" />
+                  Actividades
+                </NavLink>
+              )}
+
+              {activeOrgId && (
+                <NavLink to="/app/documents" className={navLinkClass}>
+                  <FolderOpen className="h-4 w-4" />
+                  Documentos
+                </NavLink>
+              )}
+
+              {activeOrgId && (
+                <NavLink to="/app/feedback" className={navLinkClass}>
+                  <MessageSquareLock className="h-4 w-4" />
+                  Feedback
+                </NavLink>
+              )}
+
+              {activeOrgId && canViewMembers && (
+                <NavLink to="/app/mail" className={navLinkClass}>
+                  <Mail className="h-4 w-4" />
+                  Correos en Lote
+                </NavLink>
+              )}
+
+              {activeOrgId && canViewMembers && (
+                <NavLink to="/app/audit" className={navLinkClass}>
+                  <ScrollText className="h-4 w-4" />
+                  Auditoría
                 </NavLink>
               )}
 
