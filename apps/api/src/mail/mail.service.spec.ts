@@ -20,21 +20,41 @@ describe('MailService', () => {
   let service: MailService;
   let prismaMock: {
     membership: { count: jest.Mock; findMany: jest.Mock };
-    mailBroadcast: { create: jest.Mock; update: jest.Mock; findUnique: jest.Mock };
+    mailBroadcast: {
+      create: jest.Mock;
+      update: jest.Mock;
+      updateMany: jest.Mock;
+      findUnique: jest.Mock;
+    };
   };
   let queueMock: { add: jest.Mock };
   let auditMock: { record: jest.Mock };
   let sendMailMock: jest.Mock;
+  let configValues: Partial<Record<keyof EnvConfig, unknown>>;
 
   beforeEach(async () => {
     prismaMock = {
       membership: { count: jest.fn(), findMany: jest.fn() },
-      mailBroadcast: { create: jest.fn(), update: jest.fn(), findUnique: jest.fn() },
+      mailBroadcast: {
+        create: jest.fn(),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+        findUnique: jest.fn(),
+      },
     };
     queueMock = { add: jest.fn() };
     auditMock = { record: jest.fn() };
     sendMailMock = jest.fn().mockResolvedValue({ messageId: 'msg-1' });
-    (nodemailer.createTransport as jest.Mock).mockReturnValue({ sendMail: sendMailMock });
+    (nodemailer.createTransport as jest.Mock).mockReturnValue({
+      sendMail: sendMailMock,
+      close: jest.fn(),
+    });
+    configValues = {
+      SMTP_HOST: 'localhost',
+      SMTP_PORT: 1025,
+      SMTP_SECURE: false,
+      SMTP_FROM: 'Agora <no-reply@agora.local>',
+    };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -45,12 +65,7 @@ describe('MailService', () => {
         {
           provide: ConfigService,
           useValue: {
-            get: jest.fn((key: keyof EnvConfig) => {
-              if (key === 'SMTP_HOST') return 'localhost';
-              if (key === 'SMTP_PORT') return 1025;
-              if (key === 'SMTP_FROM') return 'Agora <no-reply@agora.local>';
-              return undefined;
-            }),
+            get: jest.fn((key: keyof EnvConfig) => configValues[key]),
           },
         },
       ],
@@ -94,6 +109,7 @@ describe('MailService', () => {
   });
 
   it('processes broadcast recipients and updates sentCount', async () => {
+    prismaMock.mailBroadcast.updateMany.mockResolvedValue({ count: 1 });
     prismaMock.mailBroadcast.findUnique.mockResolvedValue({
       id: 'mb-1',
       organizationId: 'org-1',
@@ -103,8 +119,8 @@ describe('MailService', () => {
       organization: { name: 'CEE Informática', shortName: 'CEE Inf' },
     });
     prismaMock.membership.findMany.mockResolvedValue([
-      { user: { email: 'a@uach.cl', firstName: 'A', lastName: 'B' } },
-      { user: { email: 'c@uach.cl', firstName: 'C', lastName: 'D' } },
+      { id: 'mem-1', user: { email: 'a@uach.cl', firstName: 'A', lastName: 'B' } },
+      { id: 'mem-2', user: { email: 'c@uach.cl', firstName: 'C', lastName: 'D' } },
     ]);
 
     await service.processBroadcast('mb-1');
@@ -114,9 +130,52 @@ describe('MailService', () => {
       where: { id: 'mb-1' },
       data: expect.objectContaining({
         status: 'COMPLETED',
+        totalRecipients: 2,
         sentCount: 2,
         failedCount: 0,
       }),
+    });
+  });
+
+  it('skips sending when broadcast was already claimed (updateMany count = 0)', async () => {
+    prismaMock.mailBroadcast.updateMany.mockResolvedValue({ count: 0 });
+
+    await service.processBroadcast('mb-1');
+
+    expect(prismaMock.mailBroadcast.findUnique).not.toHaveBeenCalled();
+    expect(sendMailMock).not.toHaveBeenCalled();
+  });
+
+  it('passes SMTP_SECURE and auth credentials to nodemailer when configured', async () => {
+    configValues = {
+      SMTP_HOST: 'smtp.example.com',
+      SMTP_PORT: 465,
+      SMTP_SECURE: true,
+      SMTP_USER: 'apikey',
+      SMTP_PASS: 'super-secret',
+      SMTP_FROM: 'Agora <no-reply@agora.local>',
+    };
+    prismaMock.mailBroadcast.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.mailBroadcast.findUnique.mockResolvedValue({
+      id: 'mb-2',
+      organizationId: 'org-1',
+      subject: 'Aviso',
+      bodyText: 'Mensaje',
+      targetRole: null,
+      organization: { name: 'CEE', shortName: 'CEE' },
+    });
+    prismaMock.membership.findMany.mockResolvedValue([]);
+
+    await service.processBroadcast('mb-2');
+
+    expect(nodemailer.createTransport).toHaveBeenCalledWith({
+      host: 'smtp.example.com',
+      port: 465,
+      secure: true,
+      auth: {
+        user: 'apikey',
+        pass: 'super-secret',
+      },
     });
   });
 });

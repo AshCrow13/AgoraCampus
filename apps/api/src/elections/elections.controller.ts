@@ -7,6 +7,7 @@ import {
   Param,
   Post,
   Query,
+  Req,
   Res,
   UseGuards,
 } from '@nestjs/common';
@@ -18,7 +19,7 @@ import type {
   VerifyReceiptResponse,
   VoteReceiptResponse,
 } from '@agora/shared';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 
 import { CurrentTenant, CurrentUser, Roles } from '../common/auth/decorators';
 import { JwtAuthGuard } from '../common/auth/jwt-auth.guard';
@@ -85,12 +86,14 @@ export class ElectionsController {
     @Param('electionId') electionId: string,
     @CurrentUser() user: AuthenticatedUser,
     @CurrentTenant() tenant: TenantContext,
+    @Req() req: Request,
   ): Promise<ElectionDetail> {
     return this.electionsService.openElection(
       organizationId,
       electionId,
       user,
       tenant.membership,
+      req.ip,
     );
   }
 
@@ -104,6 +107,7 @@ export class ElectionsController {
     @Param('electionId') electionId: string,
     @CurrentUser() user: AuthenticatedUser,
     @CurrentTenant() tenant: TenantContext,
+    @Req() req: Request,
   ): Promise<ElectionDetail> {
     const result = await this.electionsService.closeElection(
       organizationId,
@@ -111,6 +115,7 @@ export class ElectionsController {
       'MANUAL',
       user,
       tenant.membership,
+      req.ip,
     );
     return result!;
   }

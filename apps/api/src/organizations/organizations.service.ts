@@ -7,6 +7,7 @@ import {
 import type { CareerSummary, MemberItem, OrganizationDetail } from '@agora/shared';
 import { type Career, type Organization, Prisma } from '@prisma/client';
 
+import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
   CreateCareerDto,
@@ -18,7 +19,10 @@ import type {
 
 @Injectable()
 export class OrganizationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditService: AuditService,
+  ) {}
 
   async listPublicOrganizations(): Promise<OrganizationDetail[]> {
     const orgs = await this.prisma.organization.findMany({
@@ -113,6 +117,8 @@ export class OrganizationsService {
   async updateOrganization(
     organizationId: string,
     dto: UpdateOrganizationDto,
+    actorUserId?: string,
+    ipAddress?: string,
   ): Promise<OrganizationDetail> {
     await this.ensureOrganizationExists(organizationId);
 
@@ -141,6 +147,16 @@ export class OrganizationsService {
         careers: { orderBy: { name: 'asc' } },
         _count: { select: { memberships: true, careers: true } },
       },
+    });
+
+    await this.auditService.record({
+      organizationId,
+      actorUserId: actorUserId ?? null,
+      action: 'ORGANIZATION_UPDATED',
+      entityType: 'Organization',
+      entityId: updated.id,
+      metadata: { updatedFields: Object.keys(dto) },
+      ipAddress: ipAddress ?? null,
     });
 
     return this.mapOrganizationDetail(updated, updated.careers, updated._count);
@@ -262,6 +278,8 @@ export class OrganizationsService {
     organizationId: string,
     membershipId: string,
     dto: UpdateMembershipDto,
+    actorUserId?: string,
+    ipAddress?: string,
   ): Promise<MemberItem> {
     const target = await this.prisma.membership.findFirst({
       where: { id: membershipId, organizationId },
@@ -340,6 +358,22 @@ export class OrganizationsService {
       }
       throw error;
     }
+
+    await this.auditService.record({
+      organizationId,
+      actorUserId: actorUserId ?? null,
+      action: 'MEMBERSHIP_UPDATED',
+      entityType: 'Membership',
+      entityId: updated.id,
+      metadata: {
+        targetUserId: updated.userId,
+        previousRole: target.role,
+        nextRole: updated.role,
+        previousActive: target.isActive,
+        nextActive: updated.isActive,
+      },
+      ipAddress: ipAddress ?? null,
+    });
 
     return {
       id: updated.id,

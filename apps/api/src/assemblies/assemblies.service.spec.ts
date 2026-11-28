@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Membership } from '@prisma/client';
 
+import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../common/auth/types';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssembliesGateway } from './assemblies.gateway';
@@ -19,6 +20,7 @@ describe('AssembliesService', () => {
     buildQuorumSnapshot: jest.Mock;
     emitQuorumUpdate: jest.Mock;
   };
+  let auditMock: { record: jest.Mock };
 
   const user: AuthenticatedUser = {
     id: 'user-1',
@@ -46,6 +48,7 @@ describe('AssembliesService', () => {
       buildQuorumSnapshot: jest.fn(),
       emitQuorumUpdate: jest.fn(),
     };
+    auditMock = { record: jest.fn() };
 
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -53,6 +56,7 @@ describe('AssembliesService', () => {
         AssembliesQrService,
         { provide: PrismaService, useValue: prismaMock },
         { provide: AssembliesGateway, useValue: gatewayMock },
+        { provide: AuditService, useValue: auditMock },
       ],
     }).compile();
 

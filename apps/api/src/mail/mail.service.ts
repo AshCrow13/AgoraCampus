@@ -148,6 +148,15 @@ export class MailService {
   }
 
   async processBroadcast(broadcastId: string): Promise<void> {
+    const claimed = await this.prisma.mailBroadcast.updateMany({
+      where: { id: broadcastId, status: 'QUEUED' },
+      data: { status: 'PROCESSING' },
+    });
+
+    if (claimed.count === 0) {
+      return;
+    }
+
     const broadcast = await this.prisma.mailBroadcast.findUnique({
       where: { id: broadcastId },
       include: {
@@ -161,70 +170,94 @@ export class MailService {
       return;
     }
 
-    await this.prisma.mailBroadcast.update({
-      where: { id: broadcast.id },
-      data: { status: 'PROCESSING' },
-    });
-
-    const memberships = await this.prisma.membership.findMany({
-      where: {
-        organizationId: broadcast.organizationId,
-        isActive: true,
-        user: { isActive: true },
-        ...(broadcast.targetRole ? { role: broadcast.targetRole } : {}),
-      },
-      include: {
-        user: {
-          select: {
-            email: true,
-            firstName: true,
-            lastName: true,
-          },
-        },
-      },
-    });
+    const smtpUser = this.configService.get('SMTP_USER', { infer: true });
+    const smtpPass = this.configService.get('SMTP_PASS', { infer: true });
 
     const transporter = nodemailer.createTransport({
       host: this.configService.get('SMTP_HOST', { infer: true }),
       port: this.configService.get('SMTP_PORT', { infer: true }),
-      secure: false,
+      secure: this.configService.get('SMTP_SECURE', { infer: true }),
+      ...(smtpUser && smtpPass ? { auth: { user: smtpUser, pass: smtpPass } } : {}),
     });
 
     const smtpFrom = this.configService.get('SMTP_FROM', { infer: true });
     const orgLabel = broadcast.organization.shortName ?? broadcast.organization.name;
 
+    let totalRecipients = 0;
     let sentCount = 0;
     let failedCount = 0;
 
-    const chunkSize = 10;
-    for (let i = 0; i < memberships.length; i += chunkSize) {
-      const batch = memberships.slice(i, i + chunkSize);
-      const results = await Promise.allSettled(
-        batch.map((m) =>
-          transporter.sendMail({
-            from: smtpFrom,
-            to: m.user.email,
-            subject: `[${orgLabel}] ${broadcast.subject}`,
-            text: `Hola ${m.user.firstName},\n\n${broadcast.bodyText}\n\n— ${broadcast.organization.name}`,
-          }),
-        ),
-      );
+    try {
+      const pageSize = 50;
+      const chunkSize = 10;
+      let cursorId: string | undefined;
 
-      for (const res of results) {
-        if (res.status === 'fulfilled') {
-          sentCount += 1;
-        } else {
-          failedCount += 1;
-          this.logger.warn(`Mail delivery failed in broadcast ${broadcast.id}: ${res.reason}`);
+      while (true) {
+        const page = await this.prisma.membership.findMany({
+          where: {
+            organizationId: broadcast.organizationId,
+            isActive: true,
+            user: { isActive: true },
+            ...(broadcast.targetRole ? { role: broadcast.targetRole } : {}),
+          },
+          select: {
+            id: true,
+            user: {
+              select: {
+                email: true,
+                firstName: true,
+                lastName: true,
+              },
+            },
+          },
+          orderBy: { id: 'asc' },
+          take: pageSize,
+          ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+        });
+
+        if (page.length === 0) {
+          break;
         }
+
+        totalRecipients += page.length;
+
+        for (let i = 0; i < page.length; i += chunkSize) {
+          const batch = page.slice(i, i + chunkSize);
+          const results = await Promise.allSettled(
+            batch.map((m) =>
+              transporter.sendMail({
+                from: smtpFrom,
+                to: m.user.email,
+                subject: `[${orgLabel}] ${broadcast.subject}`,
+                text: `Hola ${m.user.firstName},\n\n${broadcast.bodyText}\n\n— ${broadcast.organization.name}`,
+              }),
+            ),
+          );
+
+          for (const res of results) {
+            if (res.status === 'fulfilled') {
+              sentCount += 1;
+            } else {
+              failedCount += 1;
+              this.logger.warn(`Mail delivery failed in broadcast ${broadcast.id}: ${res.reason}`);
+            }
+          }
+        }
+
+        if (page.length < pageSize) {
+          break;
+        }
+        cursorId = page[page.length - 1]?.id;
       }
+    } finally {
+      transporter.close?.();
     }
 
     await this.prisma.mailBroadcast.update({
       where: { id: broadcast.id },
       data: {
         status: sentCount === 0 && failedCount > 0 ? 'FAILED' : 'COMPLETED',
-        totalRecipients: memberships.length,
+        totalRecipients,
         sentCount,
         failedCount,
         completedAt: new Date(),

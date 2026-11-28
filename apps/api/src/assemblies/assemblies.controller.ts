@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Param,
   Post,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -15,6 +16,7 @@ import type {
   AssemblyQrToken,
   AssemblySummary,
 } from '@agora/shared';
+import type { Request } from 'express';
 
 import { CurrentTenant, CurrentUser, Roles } from '../common/auth/decorators';
 import { JwtAuthGuard } from '../common/auth/jwt-auth.guard';
@@ -78,12 +80,14 @@ export class AssembliesController {
     @Param('assemblyId') assemblyId: string,
     @CurrentUser() user: AuthenticatedUser,
     @CurrentTenant() tenant: TenantContext,
+    @Req() req: Request,
   ): Promise<AssemblyDetail> {
     return this.assembliesService.openAssembly(
       organizationId,
       assemblyId,
       user,
       tenant.membership,
+      req.ip,
     );
   }
 
@@ -97,12 +101,14 @@ export class AssembliesController {
     @Param('assemblyId') assemblyId: string,
     @CurrentUser() user: AuthenticatedUser,
     @CurrentTenant() tenant: TenantContext,
+    @Req() req: Request,
   ): Promise<AssemblyDetail> {
     return this.assembliesService.closeAssembly(
       organizationId,
       assemblyId,
       user,
       tenant.membership,
+      req.ip,
     );
   }
 

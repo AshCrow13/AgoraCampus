@@ -1,11 +1,13 @@
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { CareerSummary, MemberItem, OrganizationDetail } from '@agora/shared';
+import type { Request } from 'express';
 
-import { Public, Roles, SuperAdminOnly } from '../common/auth/decorators';
+import { CurrentUser, Public, Roles, SuperAdminOnly } from '../common/auth/decorators';
 import { JwtAuthGuard } from '../common/auth/jwt-auth.guard';
 import { RolesGuard } from '../common/auth/roles.guard';
 import { TenantGuard } from '../common/auth/tenant.guard';
+import type { AuthenticatedUser } from '../common/auth/types';
 import {
   CreateCareerDto,
   CreateOrganizationDto,
@@ -60,9 +62,11 @@ export class OrganizationsController {
   @ApiOperation({ summary: 'Actualizar configuración y branding del CEE (ORG_ADMIN)' })
   update(
     @Param('organizationId') organizationId: string,
+    @CurrentUser() user: AuthenticatedUser,
     @Body() dto: UpdateOrganizationDto,
+    @Req() req: Request,
   ): Promise<OrganizationDetail> {
-    return this.organizationsService.updateOrganization(organizationId, dto);
+    return this.organizationsService.updateOrganization(organizationId, dto, user.id, req.ip);
   }
 
   @UseGuards(JwtAuthGuard, TenantGuard)
@@ -115,8 +119,16 @@ export class OrganizationsController {
   updateMembership(
     @Param('organizationId') organizationId: string,
     @Param('membershipId') membershipId: string,
+    @CurrentUser() user: AuthenticatedUser,
     @Body() dto: UpdateMembershipDto,
+    @Req() req: Request,
   ): Promise<MemberItem> {
-    return this.organizationsService.updateMembership(organizationId, membershipId, dto);
+    return this.organizationsService.updateMembership(
+      organizationId,
+      membershipId,
+      dto,
+      user.id,
+      req.ip,
+    );
   }
 }

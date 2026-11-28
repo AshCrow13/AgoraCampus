@@ -16,6 +16,7 @@ describe('DocumentsService', () => {
   let storageMock: {
     uploadBuffer: jest.Mock;
     getPresignedDownloadUrl: jest.Mock;
+    deleteObject: jest.Mock;
   };
   let auditMock: { record: jest.Mock };
 
@@ -34,6 +35,7 @@ describe('DocumentsService', () => {
     storageMock = {
       uploadBuffer: jest.fn(),
       getPresignedDownloadUrl: jest.fn(),
+      deleteObject: jest.fn().mockResolvedValue(undefined),
     };
     auditMock = { record: jest.fn() };
 
@@ -128,5 +130,85 @@ describe('DocumentsService', () => {
         },
       ),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it('rejects spoofed PDF files failing magic-byte validation', async () => {
+    const fakePdf = Buffer.from('not-a-real-pdf-content');
+    await expect(
+      service.uploadDocument(
+        'org-1',
+        adminUser,
+        { title: 'Fake PDF', category: 'OTRO' },
+        {
+          originalname: 'fake.pdf',
+          mimetype: 'application/pdf',
+          size: fakePdf.length,
+          buffer: fakePdf,
+        },
+      ),
+    ).rejects.toThrow(BadRequestException);
+    expect(storageMock.uploadBuffer).not.toHaveBeenCalled();
+  });
+
+  it('rejects corrupt PNG images with BadRequestException before uploading to S3', async () => {
+    const corruptPng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01]);
+    await expect(
+      service.uploadDocument(
+        'org-1',
+        adminUser,
+        { title: 'Corrupt PNG', category: 'AFICHE' },
+        {
+          originalname: 'corrupt.png',
+          mimetype: 'image/png',
+          size: corruptPng.length,
+          buffer: corruptPng,
+        },
+      ),
+    ).rejects.toThrow(BadRequestException);
+    expect(storageMock.uploadBuffer).not.toHaveBeenCalled();
+  });
+
+  it('cleans up uploaded S3 objects when Prisma document creation fails', async () => {
+    const pngBuffer = await sharp({
+      create: {
+        width: 100,
+        height: 100,
+        channels: 3,
+        background: { r: 10, g: 20, b: 30 },
+      },
+    })
+      .png()
+      .toBuffer();
+
+    storageMock.uploadBuffer
+      .mockResolvedValueOnce({
+        key: 'orgs/org-1/documents/uuid/thumb.webp',
+        sha256: 'thumbsha',
+      })
+      .mockResolvedValueOnce({
+        key: 'orgs/org-1/documents/uuid/afiche.png',
+        sha256: 'mainsha',
+      });
+    prismaMock.document.create.mockRejectedValue(new Error('DB write failed'));
+
+    await expect(
+      service.uploadDocument(
+        'org-1',
+        adminUser,
+        { title: 'Afiche', category: 'AFICHE' },
+        {
+          originalname: 'afiche.png',
+          mimetype: 'image/png',
+          size: pngBuffer.length,
+          buffer: pngBuffer,
+        },
+      ),
+    ).rejects.toThrow('DB write failed');
+
+    expect(storageMock.deleteObject).toHaveBeenCalledTimes(2);
+    expect(storageMock.deleteObject).toHaveBeenCalledWith(
+      expect.stringMatching(/^orgs\/org-1\/documents\/.+\/thumb\.webp$/),
+    );
+    expect(storageMock.deleteObject).toHaveBeenCalledWith('orgs/org-1/documents/uuid/afiche.png');
   });
 });

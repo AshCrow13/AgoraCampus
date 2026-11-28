@@ -11,6 +11,7 @@ describe('ActivitiesService', () => {
   let prismaMock: {
     activity: { findFirst: jest.Mock; create: jest.Mock };
     activityRegistration: { findUnique: jest.Mock; count: jest.Mock; create: jest.Mock };
+    $queryRaw: jest.Mock;
     $transaction: jest.Mock;
   };
   let auditMock: { record: jest.Mock };
@@ -29,6 +30,7 @@ describe('ActivitiesService', () => {
         count: jest.fn(),
         create: jest.fn(),
       },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'act-1' }]),
       $transaction: jest.fn(async (cb: (tx: unknown) => Promise<unknown>) => cb(prismaMock)),
     };
     auditMock = { record: jest.fn() };
@@ -63,6 +65,7 @@ describe('ActivitiesService', () => {
 
     const item = await service.registerMember('org-1', 'act-1', membership);
 
+    expect(prismaMock.$queryRaw).toHaveBeenCalledTimes(1);
     expect(item.isRegistered).toBe(true);
     expect(item.registrationsCount).toBe(4);
     expect(item.remainingSpots).toBe(6);

@@ -106,61 +106,83 @@ export class DocumentsService {
       throw new BadRequestException(`Tipo de archivo no permitido (${file.mimetype})`);
     }
 
+    this.validateFileSignature(file.mimetype, file.buffer);
+
     const docUuid = randomUUID();
     const safeName = this.sanitizeFileName(file.originalname);
     const objectKey = `orgs/${organizationId}/documents/${docUuid}/${safeName}`;
 
     let mainBuffer = file.buffer;
+    let thumbBuffer: Buffer | null = null;
     let thumbnailObjectKey: string | null = null;
 
     if (IMAGE_MIME_TYPES.has(file.mimetype)) {
-      mainBuffer = await sharp(file.buffer)
-        .rotate()
-        .resize({ width: 1920, withoutEnlargement: true })
-        .toBuffer();
+      try {
+        mainBuffer = await sharp(file.buffer)
+          .rotate()
+          .resize({ width: 1920, withoutEnlargement: true })
+          .toBuffer();
 
-      const thumbBuffer = await sharp(file.buffer)
-        .rotate()
-        .resize({ width: 480, withoutEnlargement: true })
-        .webp({ quality: 80 })
-        .toBuffer();
-
+        thumbBuffer = await sharp(file.buffer)
+          .rotate()
+          .resize({ width: 480, withoutEnlargement: true })
+          .webp({ quality: 80 })
+          .toBuffer();
+      } catch {
+        throw new BadRequestException(
+          'No se pudo procesar la imagen adjunta; verifica que el archivo no esté corrupto',
+        );
+      }
       thumbnailObjectKey = `orgs/${organizationId}/documents/${docUuid}/thumb.webp`;
-      await this.storageService.uploadBuffer(thumbnailObjectKey, thumbBuffer, 'image/webp', {
-        organizationid: organizationId,
-        type: 'thumbnail',
-      });
     }
 
-    const uploaded = await this.storageService.uploadBuffer(objectKey, mainBuffer, file.mimetype, {
-      organizationid: organizationId,
-      originalname: safeName,
-    });
+    const uploadedKeys: string[] = [];
+    let created;
+    try {
+      if (thumbBuffer && thumbnailObjectKey) {
+        await this.storageService.uploadBuffer(thumbnailObjectKey, thumbBuffer, 'image/webp', {
+          organizationid: organizationId,
+          type: 'thumbnail',
+        });
+        uploadedKeys.push(thumbnailObjectKey);
+      }
 
-    const created = await this.prisma.document.create({
-      data: {
-        organizationId,
-        title: dto.title.trim(),
-        description: dto.description?.trim() || null,
-        category: dto.category,
-        fileName: safeName,
-        mimeType: file.mimetype,
-        sizeBytes: mainBuffer.length,
-        objectKey: uploaded.key,
-        thumbnailObjectKey,
-        sha256: uploaded.sha256,
-        uploadedByUserId: user.id,
-        isPublicToMembers: dto.isPublicToMembers ?? true,
-      },
-      include: {
-        uploadedBy: {
-          select: {
-            firstName: true,
-            lastName: true,
+      const uploaded = await this.storageService.uploadBuffer(objectKey, mainBuffer, file.mimetype, {
+        organizationid: organizationId,
+        originalname: safeName,
+      });
+      uploadedKeys.push(uploaded.key);
+
+      created = await this.prisma.document.create({
+        data: {
+          organizationId,
+          title: dto.title.trim(),
+          description: dto.description?.trim() || null,
+          category: dto.category,
+          fileName: safeName,
+          mimeType: file.mimetype,
+          sizeBytes: mainBuffer.length,
+          objectKey: uploaded.key,
+          thumbnailObjectKey,
+          sha256: uploaded.sha256,
+          uploadedByUserId: user.id,
+          isPublicToMembers: dto.isPublicToMembers ?? true,
+        },
+        include: {
+          uploadedBy: {
+            select: {
+              firstName: true,
+              lastName: true,
+            },
           },
         },
-      },
-    });
+      });
+    } catch (error) {
+      if (uploadedKeys.length > 0) {
+        await Promise.allSettled(uploadedKeys.map((key) => this.storageService.deleteObject(key)));
+      }
+      throw error;
+    }
 
     await this.auditService.record({
       organizationId,
@@ -296,6 +318,59 @@ export class DocumentsService {
     }
 
     return doc;
+  }
+
+  private validateFileSignature(mimeType: string, buffer: Buffer): void {
+    let valid = false;
+
+    switch (mimeType) {
+      case 'application/pdf':
+        valid = buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-';
+        break;
+      case 'image/png':
+        valid =
+          buffer.length >= 8 &&
+          buffer[0] === 0x89 &&
+          buffer[1] === 0x50 &&
+          buffer[2] === 0x4e &&
+          buffer[3] === 0x47 &&
+          buffer[4] === 0x0d &&
+          buffer[5] === 0x0a &&
+          buffer[6] === 0x1a &&
+          buffer[7] === 0x0a;
+        break;
+      case 'image/jpeg':
+        valid =
+          buffer.length >= 3 &&
+          buffer[0] === 0xff &&
+          buffer[1] === 0xd8 &&
+          buffer[2] === 0xff;
+        break;
+      case 'image/webp':
+        valid =
+          buffer.length >= 12 &&
+          buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+          buffer.subarray(8, 12).toString('ascii') === 'WEBP';
+        break;
+      case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+      case 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
+        valid =
+          buffer.length >= 4 &&
+          buffer[0] === 0x50 &&
+          buffer[1] === 0x4b &&
+          (buffer[2] === 0x03 || buffer[2] === 0x05) &&
+          (buffer[3] === 0x04 || buffer[3] === 0x06);
+        break;
+      case 'text/plain':
+        valid = !buffer.subarray(0, Math.min(buffer.length, 1024)).includes(0x00);
+        break;
+      default:
+        valid = false;
+    }
+
+    if (!valid) {
+      throw new BadRequestException('El contenido del archivo no coincide con el formato declarado');
+    }
   }
 
   private sanitizeFileName(rawName: string): string {

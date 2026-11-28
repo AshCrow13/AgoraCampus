@@ -53,6 +53,9 @@ export const envSchema = z
     S3_FORCE_PATH_STYLE: booleanFromEnv(true),
     SMTP_HOST: z.string().trim().min(1).default('localhost'),
     SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+    SMTP_SECURE: booleanFromEnv(false),
+    SMTP_USER: optionalNonEmptyString,
+    SMTP_PASS: optionalNonEmptyString,
     SMTP_FROM: z.string().trim().min(1).default('Agora Campus <no-reply@agoracampus.local>'),
   })
   .transform((env) => ({

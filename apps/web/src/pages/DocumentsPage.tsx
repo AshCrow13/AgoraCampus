@@ -1,7 +1,7 @@
 import { DOCUMENT_CATEGORIES, type DocumentCategory } from '@agora/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, FileText, FolderOpen, Image as ImageIcon, Trash2, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -34,6 +34,7 @@ export function DocumentsPage() {
     effectiveRole === 'SUPER_ADMIN';
   const canDelete = effectiveRole === 'ORG_ADMIN' || effectiveRole === 'SUPER_ADMIN';
 
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<DocumentCategory>('COMUNICADO');
@@ -65,6 +66,9 @@ export function DocumentsPage() {
       setTitle('');
       setDescription('');
       setFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
       setErrorMsg(null);
       await invalidate();
     },
@@ -181,6 +185,7 @@ export function DocumentsPage() {
               <div className="space-y-1.5">
                 <Label htmlFor="docFile">Archivo</Label>
                 <Input
+                  ref={fileInputRef}
                   id="docFile"
                   type="file"
                   onChange={(e) => setFile(e.target.files?.[0] ?? null)}
@@ -223,6 +228,13 @@ export function DocumentsPage() {
                   src={thumbPreviews[doc.id]}
                   alt={doc.title}
                   className="max-h-40 w-full rounded-lg border object-cover"
+                  onError={() =>
+                    setThumbPreviews((prev) => {
+                      const next = { ...prev };
+                      delete next[doc.id];
+                      return next;
+                    })
+                  }
                 />
               )}
 

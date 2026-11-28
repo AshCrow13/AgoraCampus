@@ -19,6 +19,7 @@ import type {
 import { type Election, type ElectionOption, type Membership, Prisma } from '@prisma/client';
 import type { Queue } from 'bullmq';
 
+import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../common/auth/types';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
@@ -36,6 +37,7 @@ export class ElectionsService {
     private readonly prisma: PrismaService,
     private readonly storageService: StorageService,
     private readonly minutesService: ElectionMinutesService,
+    private readonly auditService: AuditService,
     @InjectQueue(ELECTIONS_QUEUE)
     private readonly electionsQueue: Queue<CloseElectionJobData>,
   ) {}
@@ -214,6 +216,7 @@ export class ElectionsService {
     electionId: string,
     user: AuthenticatedUser,
     membership: Membership | null,
+    ipAddress?: string,
   ): Promise<ElectionDetail> {
     const election = await this.prisma.election.findFirst({
       where: { id: electionId, organizationId },
@@ -257,6 +260,19 @@ export class ElectionsService {
         status: 'OPEN',
         closeJobId: job.id ?? jobId,
       },
+    });
+
+    await this.auditService.record({
+      organizationId,
+      actorUserId: user.id,
+      action: 'ELECTION_OPENED',
+      entityType: 'Election',
+      entityId: election.id,
+      metadata: {
+        title: election.title,
+        endsAt: election.endsAt.toISOString(),
+      },
+      ipAddress: ipAddress ?? null,
     });
 
     return this.getElectionDetail(organizationId, election.id, user, membership);
@@ -354,6 +370,7 @@ export class ElectionsService {
     trigger: 'MANUAL' | 'AUTO_JOB',
     user?: AuthenticatedUser,
     membership: Membership | null = null,
+    ipAddress?: string,
   ): Promise<ElectionDetail | null> {
     const election = await this.prisma.election.findFirst({
       where: { id: electionId, organizationId },
@@ -443,6 +460,21 @@ export class ElectionsService {
         minutesObjectKey: uploaded.key,
         minutesGeneratedAt: new Date(),
       },
+    });
+
+    await this.auditService.record({
+      organizationId,
+      actorUserId: user?.id ?? null,
+      action: 'ELECTION_CLOSED',
+      entityType: 'Election',
+      entityId: election.id,
+      metadata: {
+        title: election.title,
+        trigger,
+        tallySha256: uploaded.sha256,
+        totalReceipts: tally.totalReceipts,
+      },
+      ipAddress: ipAddress ?? null,
     });
 
     if (user) {

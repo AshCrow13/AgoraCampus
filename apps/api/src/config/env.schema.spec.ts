@@ -29,4 +29,21 @@ describe('validateEnv', () => {
     expect(env.SWAGGER_ENABLED).toBe(false);
     expect(env.COOKIE_SECURE).toBe(true);
   });
+
+  it('defaults SMTP_SECURE to false and parses optional SMTP auth credentials', () => {
+    const devEnv = validateEnv({ NODE_ENV: 'development' });
+    expect(devEnv.SMTP_SECURE).toBe(false);
+    expect(devEnv.SMTP_USER).toBeUndefined();
+    expect(devEnv.SMTP_PASS).toBeUndefined();
+
+    const customEnv = validateEnv({
+      NODE_ENV: 'development',
+      SMTP_SECURE: 'true',
+      SMTP_USER: 'apikey',
+      SMTP_PASS: 'secret',
+    });
+    expect(customEnv.SMTP_SECURE).toBe(true);
+    expect(customEnv.SMTP_USER).toBe('apikey');
+    expect(customEnv.SMTP_PASS).toBe('secret');
+  });
 });

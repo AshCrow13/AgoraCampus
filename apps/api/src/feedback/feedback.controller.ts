@@ -12,6 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { FeedbackItem, FeedbackTrackResponse } from '@agora/shared';
 import type { Request } from 'express';
 
@@ -42,6 +43,7 @@ export class FeedbackController {
   }
 
   @Get('track')
+  @Throttle({ default: { limit: 15, ttl: 60000 } })
   @ApiOperation({ summary: 'Consultar estado y respuesta directiva mediante trackingCode' })
   track(
     @Param('organizationId') organizationId: string,

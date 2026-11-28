@@ -18,6 +18,7 @@ import type {
 } from '@agora/shared';
 import { type Assembly, type Membership, Prisma } from '@prisma/client';
 
+import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../common/auth/types';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssembliesGateway } from './assemblies.gateway';
@@ -30,6 +31,7 @@ export class AssembliesService {
     private readonly prisma: PrismaService,
     private readonly qrService: AssembliesQrService,
     private readonly gateway: AssembliesGateway,
+    private readonly auditService: AuditService,
   ) {}
 
   async listAssemblies(
@@ -159,6 +161,7 @@ export class AssembliesService {
     assemblyId: string,
     user: AuthenticatedUser,
     membership: Membership | null,
+    ipAddress?: string,
   ): Promise<AssemblyDetail> {
     const assembly = await this.prisma.assembly.findFirst({
       where: { id: assemblyId, organizationId },
@@ -188,6 +191,19 @@ export class AssembliesService {
     );
     this.gateway.emitQuorumUpdate(organizationId, updated.id, quorum);
 
+    await this.auditService.record({
+      organizationId,
+      actorUserId: user.id,
+      action: 'ASSEMBLY_OPENED',
+      entityType: 'Assembly',
+      entityId: updated.id,
+      metadata: {
+        title: updated.title,
+        quorumPercentage: updated.quorumPercentage,
+      },
+      ipAddress: ipAddress ?? null,
+    });
+
     return this.getAssemblyDetail(organizationId, updated.id, user, membership);
   }
 
@@ -196,6 +212,7 @@ export class AssembliesService {
     assemblyId: string,
     user: AuthenticatedUser,
     membership: Membership | null,
+    ipAddress?: string,
   ): Promise<AssemblyDetail> {
     const assembly = await this.prisma.assembly.findFirst({
       where: { id: assemblyId, organizationId },
@@ -224,6 +241,20 @@ export class AssembliesService {
       updated.quorumPercentage,
     );
     this.gateway.emitQuorumUpdate(organizationId, updated.id, quorum);
+
+    await this.auditService.record({
+      organizationId,
+      actorUserId: user.id,
+      action: 'ASSEMBLY_CLOSED',
+      entityType: 'Assembly',
+      entityId: updated.id,
+      metadata: {
+        title: updated.title,
+        attendeesCount: quorum.attendeesCount,
+        quorumReached: quorum.quorumReached,
+      },
+      ipAddress: ipAddress ?? null,
+    });
 
     return this.getAssemblyDetail(organizationId, updated.id, user, membership);
   }

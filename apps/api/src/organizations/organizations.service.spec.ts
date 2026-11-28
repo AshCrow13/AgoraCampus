@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 
+import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { OrganizationsService } from './organizations.service';
 
@@ -19,6 +20,7 @@ describe('OrganizationsService', () => {
       update: jest.Mock;
     };
   };
+  let auditMock: { record: jest.Mock };
 
   beforeEach(async () => {
     prismaMock = {
@@ -33,9 +35,14 @@ describe('OrganizationsService', () => {
         update: jest.fn(),
       },
     };
+    auditMock = { record: jest.fn() };
 
     const moduleRef = await Test.createTestingModule({
-      providers: [OrganizationsService, { provide: PrismaService, useValue: prismaMock }],
+      providers: [
+        OrganizationsService,
+        { provide: PrismaService, useValue: prismaMock },
+        { provide: AuditService, useValue: auditMock },
+      ],
     }).compile();
 
     service = moduleRef.get(OrganizationsService);
@@ -94,5 +101,53 @@ describe('OrganizationsService', () => {
     await expect(
       service.updateMembership('org-1', 'mem-student', { studentIdentifier: '19.842.115-4' }),
     ).rejects.toThrow(ConflictException);
+  });
+
+  it('records MEMBERSHIP_UPDATED audit log on successful membership update', async () => {
+    prismaMock.membership.findFirst.mockResolvedValue({
+      id: 'mem-student',
+      organizationId: 'org-1',
+      userId: 'user-2',
+      role: 'STUDENT',
+      isActive: true,
+    });
+    prismaMock.membership.update.mockResolvedValue({
+      id: 'mem-student',
+      userId: 'user-2',
+      role: 'VOCALIA',
+      studentIdentifier: null,
+      isActive: true,
+      joinedAt: new Date('2026-11-28T00:00:00.000Z'),
+      user: {
+        id: 'user-2',
+        email: 'voc@alumnos.uach.cl',
+        firstName: 'Ana',
+        lastName: 'Pérez',
+      },
+      career: null,
+    });
+
+    await service.updateMembership(
+      'org-1',
+      'mem-student',
+      { role: 'VOCALIA' },
+      'admin-1',
+      '127.0.0.1',
+    );
+
+    expect(auditMock.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: 'org-1',
+        actorUserId: 'admin-1',
+        action: 'MEMBERSHIP_UPDATED',
+        entityType: 'Membership',
+        entityId: 'mem-student',
+        ipAddress: '127.0.0.1',
+        metadata: expect.objectContaining({
+          previousRole: 'STUDENT',
+          nextRole: 'VOCALIA',
+        }),
+      }),
+    );
   });
 });

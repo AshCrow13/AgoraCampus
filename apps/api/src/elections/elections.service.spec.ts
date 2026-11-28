@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Membership } from '@prisma/client';
 
+import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { ElectionMinutesService } from './election-minutes.service';
@@ -25,6 +26,7 @@ describe('ElectionsService', () => {
     getObjectBuffer: jest.Mock;
   };
   let minutesMock: { generateMinutesPdf: jest.Mock };
+  let auditMock: { record: jest.Mock };
   let queueMock: { add: jest.Mock; getJob: jest.Mock };
 
   const activeMembership = {
@@ -60,6 +62,10 @@ describe('ElectionsService', () => {
       generateMinutesPdf: jest.fn(),
     };
 
+    auditMock = {
+      record: jest.fn(),
+    };
+
     queueMock = {
       add: jest.fn(),
       getJob: jest.fn(),
@@ -71,6 +77,7 @@ describe('ElectionsService', () => {
         { provide: PrismaService, useValue: prismaMock },
         { provide: StorageService, useValue: storageMock },
         { provide: ElectionMinutesService, useValue: minutesMock },
+        { provide: AuditService, useValue: auditMock },
         { provide: getQueueToken(ELECTIONS_QUEUE), useValue: queueMock },
       ],
     }).compile();
@@ -194,6 +201,15 @@ describe('ElectionsService', () => {
         delay: expect.any(Number),
       }),
     );
+    expect(auditMock.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: 'org-1',
+        actorUserId: 'u1',
+        action: 'ELECTION_OPENED',
+        entityType: 'Election',
+        entityId: 'el-1',
+      }),
+    );
   });
 
   it('closes election, uploads PDF minutes to S3/MinIO, and stores SHA-256', async () => {
@@ -241,6 +257,14 @@ describe('ElectionsService', () => {
         minutesObjectKey: 'orgs/org-1/elections/el-1/acta.pdf',
       }),
     });
+    expect(auditMock.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organizationId: 'org-1',
+        action: 'ELECTION_CLOSED',
+        entityType: 'Election',
+        entityId: 'el-1',
+      }),
+    );
   });
 
   it('skips PDF generation when concurrent closeElection already transitioned status', async () => {

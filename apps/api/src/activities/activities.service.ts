@@ -157,6 +157,12 @@ export class ActivitiesService {
 
     try {
       return await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT "id" FROM "activities"
+          WHERE "id" = ${activityId} AND "organizationId" = ${organizationId}
+          FOR UPDATE
+        `;
+
         const activity = await tx.activity.findFirst({
           where: { id: activityId, organizationId },
         });

@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import type { Membership } from '@prisma/client';
+import { type Membership, Prisma } from '@prisma/client';
 
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -92,5 +92,39 @@ describe('FeedbackService', () => {
     expect(tracked.found).toBe(true);
     expect(tracked.trackingCode).toBe('FB-ABCD-1234');
     expect(tracked.status).toBe('IN_REVIEW');
+  });
+
+  it('retries trackingCode generation when Prisma throws P2002 unique collision', async () => {
+    prismaMock.feedbackSubmission.create
+      .mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+          code: 'P2002',
+          clientVersion: '6.19.3',
+        }),
+      )
+      .mockResolvedValueOnce({
+        id: 'fb-2',
+        organizationId: 'org-1',
+        category: 'OTRO',
+        subject: 'Consulta',
+        message: 'Detalle suficiente para enviar feedback.',
+        isAnonymous: true,
+        trackingCode: 'FB-9999-8888',
+        status: 'OPEN',
+        adminResponse: null,
+        respondedAt: null,
+        createdAt: new Date('2026-11-28T00:00:00.000Z'),
+        submittedByMembership: null,
+      });
+
+    const item = await service.submit('org-1', membership, {
+      category: 'OTRO',
+      subject: 'Consulta',
+      message: 'Detalle suficiente para enviar feedback.',
+      isAnonymous: true,
+    });
+
+    expect(prismaMock.feedbackSubmission.create).toHaveBeenCalledTimes(2);
+    expect(item.trackingCode).toBe('FB-9999-8888');
   });
 });

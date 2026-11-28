@@ -7,7 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { FeedbackItem, FeedbackTrackResponse } from '@agora/shared';
-import type { Membership } from '@prisma/client';
+import { type Membership, Prisma } from '@prisma/client';
 
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -30,36 +30,52 @@ export class FeedbackService {
     }
 
     const isAnonymous = dto.isAnonymous !== false;
-    const trackingCode = this.generateTrackingCode();
 
-    const created = await this.prisma.feedbackSubmission.create({
-      data: {
-        organizationId,
-        category: dto.category,
-        subject: dto.subject.trim(),
-        message: dto.message.trim(),
-        isAnonymous,
-        // Real anonymity: never store membershipId or log actorUserId when anonymous.
-        submittedByMembershipId: isAnonymous ? null : membership.id,
-        trackingCode,
-        status: 'OPEN',
-      },
-      include: {
-        submittedByMembership: {
+    const maxAttempts = 3;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      const trackingCode = this.generateTrackingCode();
+      try {
+        const created = await this.prisma.feedbackSubmission.create({
+          data: {
+            organizationId,
+            category: dto.category,
+            subject: dto.subject.trim(),
+            message: dto.message.trim(),
+            isAnonymous,
+            // Real anonymity: never store membershipId or log actorUserId when anonymous.
+            submittedByMembershipId: isAnonymous ? null : membership.id,
+            trackingCode,
+            status: 'OPEN',
+          },
           include: {
-            user: {
-              select: {
-                firstName: true,
-                lastName: true,
-                email: true,
+            submittedByMembership: {
+              include: {
+                user: {
+                  select: {
+                    firstName: true,
+                    lastName: true,
+                    email: true,
+                  },
+                },
               },
             },
           },
-        },
-      },
-    });
+        });
 
-    return this.mapFeedbackItem(created);
+        return this.mapFeedbackItem(created);
+      } catch (error) {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2002' &&
+          attempt < maxAttempts
+        ) {
+          continue;
+        }
+        throw error;
+      }
+    }
+
+    throw new Error('No se pudo generar un código de seguimiento único');
   }
 
   async trackByCode(organizationId: string, rawCode: string): Promise<FeedbackTrackResponse> {
