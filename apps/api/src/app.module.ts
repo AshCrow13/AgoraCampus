@@ -6,6 +6,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 
 import { ActivitiesModule } from './activities/activities.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 import { AssembliesModule } from './assemblies/assemblies.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
@@ -84,6 +85,7 @@ import { StorageModule } from './storage/storage.module';
     DocumentsModule,
     FeedbackModule,
     MailModule,
+    AnalyticsModule,
   ],
   providers: [
     {

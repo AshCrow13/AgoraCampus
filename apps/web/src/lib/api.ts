@@ -28,6 +28,7 @@ import {
   type FeedbackTrackResponse,
   type HealthResponse,
   healthResponseSchema,
+  type OrganizationAnalytics,
   type LoginInput,
   type MailBroadcastItem,
   type MemberItem,
@@ -590,4 +591,10 @@ export async function createMailBroadcast(
     method: 'POST',
     body: JSON.stringify(input),
   });
+}
+
+export async function fetchOrganizationAnalytics(
+  organizationId: string,
+): Promise<OrganizationAnalytics> {
+  return apiFetch<OrganizationAnalytics>(`/organizations/${organizationId}/analytics`);
 }

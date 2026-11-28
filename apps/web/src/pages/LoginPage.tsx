@@ -81,7 +81,7 @@ export function LoginPage() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-xl font-semibold tracking-tight">Agora Campus</h1>
-                <Badge variant="secondary">Hito 1 · Multi-Tenant</Badge>
+                <Badge variant="secondary">SaaS Multi-Tenant</Badge>
               </div>
               <p className="text-xs text-muted-foreground">
                 Gestión SaaS para Centros de Estudiantes

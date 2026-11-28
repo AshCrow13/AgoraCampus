@@ -9,6 +9,7 @@ import {
   createOrganizationSchema,
   healthResponseSchema,
   loginSchema,
+  organizationAnalyticsSchema,
   registerSchema,
 } from '@agora/shared';
 import { describe, expect, it } from 'vitest';
@@ -92,6 +93,33 @@ describe('web utils and shared contract', () => {
       createMailBroadcastSchema.safeParse({
         subject: 'Convocatoria',
         bodyText: 'Estimada comunidad, les invitamos a participar.',
+      }).success,
+    ).toBe(true);
+    expect(
+      organizationAnalyticsSchema.safeParse({
+        organizationId: 'org-1',
+        generatedAt: '2026-11-28T00:00:00.000Z',
+        kpis: {
+          activeMembers: 10,
+          careersCount: 3,
+          electionsCount: 2,
+          totalVotesCast: 8,
+          avgElectionParticipationPct: 40,
+          assembliesCount: 1,
+          quorumReachedRatePct: 100,
+          activitiesCount: 2,
+          totalActivityRegistrations: 5,
+          documentsCount: 3,
+          openFeedbackCount: 1,
+          mailBroadcastsSent: 1,
+        },
+        membersByCareer: [{ careerCode: 'ICI', careerName: 'Informática', count: 10 }],
+        membersByRole: [{ role: 'STUDENT', count: 10 }],
+        electionParticipation: [],
+        assemblyQuorum: [],
+        feedbackByCategory: [{ category: 'SUGERENCIA', count: 1 }],
+        feedbackByStatus: [{ status: 'OPEN', count: 1 }],
+        activityOccupancy: [],
       }).success,
     ).toBe(true);
   });

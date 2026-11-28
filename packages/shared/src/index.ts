@@ -1,4 +1,5 @@
 export * from './enums/roles.js';
+export * from './schemas/analytics.js';
 export * from './schemas/assembly.js';
 export * from './schemas/auth.js';
 export * from './schemas/community.js';

@@ -18,6 +18,7 @@
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,md,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,md,yml,yaml}\"",
     "test": "pnpm -r --if-present test",
+    "test:e2e": "pnpm --filter @agora/api test:e2e",
     "db:generate": "pnpm --filter @agora/api prisma:generate",
     "db:validate": "pnpm --filter @agora/api prisma:validate",
     "db:migrate": "pnpm --filter @agora/api prisma:migrate",

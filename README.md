@@ -112,7 +112,8 @@ pnpm dev
 | `pnpm build` | Compila `shared`, `api` y `web` |
 | `pnpm typecheck` | Verificación estática TypeScript en todos los paquetes |
 | `pnpm lint` | Ejecuta ESLint en todo el monorepo |
-| `pnpm test` | Ejecuta pruebas unitarias en `api` (Jest) y `web` (Vitest) |
+| `pnpm test` | Ejecuta pruebas unitarias y de componentes en `api` (Jest) y `web` (Vitest) |
+| `pnpm test:e2e` | Ejecuta pruebas E2E HTTP de la API contra PostgreSQL y Redis reales |
 | `pnpm db:generate` | Genera `@prisma/client` desde `apps/api/prisma/schema.prisma` |
 | `pnpm db:validate` | Valida sintaxis y consistencia del esquema Prisma |
 | `pnpm db:deploy` | Aplica migraciones SQL pendientes en PostgreSQL |
@@ -125,9 +126,10 @@ pnpm dev
 - **Hito 1 (Completado):** Auth (Access JWT + Refresh Token rotativo en cookie `HttpOnly` con detección de reuso), multi-tenancy (`TenantGuard`), RBAC (`RolesGuard`), gestión de organizaciones/carreras/miembros, migración inicial y seed con 2 CEE + botones de acceso rápido Demo.
 - **Hito 2 (Completado):** Votaciones con voto secreto auditable (`VotingReceipt` separado de `Ballot` en transacción atómica), cierre automático con delayed jobs BullMQ y actas PDF con hash SHA-256 en S3/MinIO.
 - **Hito 3 (Completado):** Asambleas y asistencia mediante QR dinámico rotativo (HMAC-SHA256) y quórum en tiempo real vía Socket.IO.
-- **Hito 4 (Actual):** Actividades con cupos, gestión documental (S3/MinIO + Sharp + presigned URLs), feedback anónimo real, `AuditLog` y envío de correos en lote vía BullMQ y Mailpit.
-- **Hito 5:** Dashboard analítico con Recharts, cobertura de tests (unitarios, integración y E2E), ADRs completos y despliegue en vivo.
+- **Hito 4 (Completado):** Actividades con cupos (`SELECT ... FOR UPDATE`), gestión documental (S3/MinIO + Sharp + validación binaria + presigned URLs), feedback anónimo real, `AuditLog` transversal y envío de correos en lote vía BullMQ y Mailpit.
+- **Hito 5 (Completado):** Dashboard analítico con Recharts, pruebas E2E (`supertest`) + componentes React (`@testing-library/react`), CI con Postgres/Redis reales, Dockerfiles multi-stage, ADR-0006 y guía de despliegue productivo.
 
-## Decisiones de Arquitectura
+## Decisiones de Arquitectura y Despliegue
 
-Consulta el índice de registros en [docs/adr/README.md](./docs/adr/README.md).
+- Índice de ADRs: [docs/adr/README.md](./docs/adr/README.md)
+- Guía de despliegue a producción: [docs/DEPLOY.md](./docs/DEPLOY.md)

@@ -1,21 +1,32 @@
-import { useQuery } from '@tanstack/react-query';
 import type { HealthCheckDetail } from '@agora/shared';
+import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
+  BarChart3,
   Building2,
+  CalendarDays,
   Database,
+  FileText,
   GraduationCap,
+  Mail,
+  MessageSquare,
   RefreshCw,
   Server,
   ShieldCheck,
   Users,
+  Vote,
 } from 'lucide-react';
 
+import { AnalyticsCharts } from '@/components/AnalyticsCharts';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
-import { fetchHealth, fetchOrganizationDetail } from '@/lib/api';
+import {
+  fetchHealth,
+  fetchOrganizationAnalytics,
+  fetchOrganizationDetail,
+} from '@/lib/api';
 
 function ServiceStatusRow({
   label,
@@ -61,6 +72,12 @@ export function DashboardPage() {
     enabled: Boolean(activeOrgId),
   });
 
+  const analyticsQuery = useQuery({
+    queryKey: ['analytics', activeOrgId],
+    queryFn: () => fetchOrganizationAnalytics(activeOrgId!),
+    enabled: Boolean(activeOrgId),
+  });
+
   const healthQuery = useQuery({
     queryKey: ['api-health'],
     queryFn: fetchHealth,
@@ -69,6 +86,7 @@ export function DashboardPage() {
   });
 
   const org = orgQuery.data;
+  const analytics = analyticsQuery.data;
   const health = healthQuery.data;
 
   return (
@@ -145,6 +163,110 @@ export function DashboardPage() {
             </CardContent>
           </Card>
         </div>
+      )}
+
+      {analytics && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-lg font-semibold">
+              <BarChart3 className="h-5 w-5 text-primary" />
+              Analítica del Centro de Estudiantes
+            </h2>
+            <span className="text-xs text-muted-foreground">
+              Actualizado: {new Date(analytics.generatedAt).toLocaleTimeString('es-CL')}
+            </span>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Padrón Activo</CardDescription>
+                <CardTitle className="flex items-center gap-2 text-2xl">
+                  <Users className="h-5 w-5 text-primary" />
+                  {analytics.kpis.activeMembers}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-muted-foreground">
+                Distribuidos en {analytics.kpis.careersCount} carreras activas
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Participación Electoral Promedio</CardDescription>
+                <CardTitle className="flex items-center gap-2 text-2xl">
+                  <Vote className="h-5 w-5 text-primary" />
+                  {analytics.kpis.avgElectionParticipationPct}%
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-muted-foreground">
+                {analytics.kpis.totalVotesCast} votos auditables en {analytics.kpis.electionsCount}{' '}
+                elecciones
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Cumplimiento de Quórum</CardDescription>
+                <CardTitle className="flex items-center gap-2 text-2xl">
+                  <ShieldCheck className="h-5 w-5 text-primary" />
+                  {analytics.kpis.quorumReachedRatePct}%
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-muted-foreground">
+                Sobre {analytics.kpis.assembliesCount} asambleas registradas
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Inscripciones en Actividades</CardDescription>
+                <CardTitle className="flex items-center gap-2 text-2xl">
+                  <CalendarDays className="h-5 w-5 text-primary" />
+                  {analytics.kpis.totalActivityRegistrations}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-muted-foreground">
+                En {analytics.kpis.activitiesCount} actividades publicadas o cerradas
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Documentos en S3 / MinIO</CardDescription>
+                <CardTitle className="flex items-center gap-2 text-2xl">
+                  <FileText className="h-5 w-5 text-primary" />
+                  {analytics.kpis.documentsCount}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="text-xs text-muted-foreground">
+                Con integridad SHA-256 y miniaturas WebP
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-2">
+                <CardDescription>Feedback y Comunicados</CardDescription>
+                <CardTitle className="flex items-center gap-4 text-xl">
+                  <span className="flex items-center gap-1.5">
+                    <MessageSquare className="h-5 w-5 text-primary" />
+                    {analytics.kpis.openFeedbackCount} pendientes
+                  </span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Mail className="h-3.5 w-3.5" />
+                {analytics.kpis.mailBroadcastsSent} envíos masivos completados
+              </CardContent>
+            </Card>
+          </div>
+
+          <AnalyticsCharts
+            analytics={analytics}
+            primaryColor={org?.branding.primaryColor}
+            secondaryColor={org?.branding.secondaryColor}
+          />
+        </section>
       )}
 
       <Card>

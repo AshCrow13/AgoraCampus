@@ -23,6 +23,7 @@ export default defineConfig({
           'vendor-query': ['@tanstack/react-query'],
           'vendor-socket': ['socket.io-client'],
           'vendor-qr': ['qrcode.react'],
+          'vendor-charts': ['recharts'],
         },
       },
     },

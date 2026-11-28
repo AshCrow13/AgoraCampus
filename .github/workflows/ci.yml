@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Build, Lint, Typecheck & Test
+    name: Build, Lint, Typecheck & Unit Tests
     runs-on: ubuntu-latest
 
     steps:
@@ -50,5 +50,72 @@ jobs:
       - name: Build monorepo
         run: pnpm build
 
-      - name: Run unit tests
+      - name: Run unit & component tests
         run: pnpm test
+
+  e2e:
+    name: API E2E Integration Tests
+    needs: verify
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: agora
+          POSTGRES_PASSWORD: agora_dev_password
+          POSTGRES_DB: agora_campus
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U agora -d agora_campus"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://agora:agora_dev_password@localhost:5432/agora_campus?schema=public
+      REDIS_URL: redis://localhost:6379
+      JWT_ACCESS_SECRET: ci-access-secret-minimum-32-characters
+      JWT_REFRESH_SECRET: ci-refresh-secret-minimum-32-characters
+      DEMO_MODE: 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared package and generate Prisma client
+        run: |
+          pnpm --filter @agora/shared build
+          pnpm db:generate
+
+      - name: Apply migrations and seed database
+        run: |
+          pnpm db:deploy
+          pnpm db:seed
+
+      - name: Run API E2E tests
+        run: pnpm test:e2e
