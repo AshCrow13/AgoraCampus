@@ -120,4 +120,3 @@ pnpm dev
 | `pnpm db:deploy`                    | Aplica migraciones SQL pendientes en PostgreSQL                             |
 | `pnpm db:seed`                      | Carga 2 CEE, carreras y usuarios Demo de forma idempotente                  |
 | `pnpm infra:up` / `pnpm infra:down` | Inicia o detiene los contenedores Docker locales                            |
-
