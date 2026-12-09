@@ -121,16 +121,3 @@ pnpm dev
 | `pnpm db:seed`                      | Carga 2 CEE, carreras y usuarios Demo de forma idempotente                  |
 | `pnpm infra:up` / `pnpm infra:down` | Inicia o detiene los contenedores Docker locales                            |
 
-## Roadmap por Hitos
-
-- **Hito 0 (Completado):** Estructura base del monorepo, Docker Compose, `@agora/shared`, esqueleto NestJS + Prisma + Swagger + Healthcheck, React + Vite + Tailwind + shadcn/ui, ADRs y CI.
-- **Hito 1 (Completado):** Auth (Access JWT + Refresh Token rotativo en cookie `HttpOnly` con detección de reuso), multi-tenancy (`TenantGuard`), RBAC (`RolesGuard`), gestión de organizaciones/carreras/miembros, migración inicial y seed con 2 CEE + botones de acceso rápido Demo.
-- **Hito 2 (Completado):** Votaciones con voto secreto auditable (`VotingReceipt` separado de `Ballot` en transacción atómica), cierre automático con delayed jobs BullMQ y actas PDF con hash SHA-256 en S3/MinIO.
-- **Hito 3 (Completado):** Asambleas y asistencia mediante QR dinámico rotativo (HMAC-SHA256) y quórum en tiempo real vía Socket.IO.
-- **Hito 4 (Completado):** Actividades con cupos (`SELECT ... FOR UPDATE`), gestión documental (S3/MinIO + Sharp + validación binaria + presigned URLs), feedback anónimo real, `AuditLog` transversal y envío de correos en lote vía BullMQ y Mailpit.
-- **Hito 5 (Completado):** Dashboard analítico con Recharts, pruebas E2E (`supertest`) + componentes React (`@testing-library/react`), CI con Postgres/Redis reales, Dockerfiles multi-stage, ADR-0006 y guía de despliegue productivo.
-
-## Decisiones de Arquitectura y Despliegue
-
-- Índice de ADRs: [docs/adr/README.md](./docs/adr/README.md)
-- Guía de despliegue a producción: [docs/DEPLOY.md](./docs/DEPLOY.md)
