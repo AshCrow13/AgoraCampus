@@ -47,22 +47,28 @@ export function MailBroadcastsPage() {
 
   const broadcasts = broadcastsQuery.data ?? [];
 
+  const mailpitUrl =
+    (import.meta.env.VITE_MAILPIT_URL as string | undefined)?.trim() ||
+    (import.meta.env.DEV ? 'http://localhost:8025' : '');
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Correos en Lote (BullMQ)</h1>
           <p className="text-sm text-muted-foreground">
-            Despacho asíncrono por colas Redis/BullMQ hacia el servidor SMTP local (Mailpit).
+            Despacho asíncrono por colas Redis/BullMQ hacia el servidor SMTP configurado.
           </p>
         </div>
 
-        <Button asChild variant="outline" size="sm">
-          <a href="http://localhost:8025" target="_blank" rel="noreferrer">
-            Abrir Mailpit UI
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
-        </Button>
+        {mailpitUrl && (
+          <Button asChild variant="outline" size="sm">
+            <a href={mailpitUrl} target="_blank" rel="noreferrer">
+              Abrir Mailpit UI
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </Button>
+        )}
       </div>
 
       {errorMsg && (

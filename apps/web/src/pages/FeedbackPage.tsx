@@ -71,6 +71,11 @@ export function FeedbackPage() {
 
   const trackMutation = useMutation({
     mutationFn: () => trackFeedback(activeOrgId!, trackCode),
+    onSuccess: () => setErrorMsg(null),
+    onError: (err) =>
+      setErrorMsg(
+        err instanceof ApiError ? err.message : 'No se pudo consultar el código de seguimiento.',
+      ),
   });
 
   const respondMutation = useMutation({

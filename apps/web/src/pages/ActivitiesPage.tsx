@@ -79,6 +79,8 @@ export function ActivitiesPage() {
       setErrorMsg(null);
       await invalidate();
     },
+    onError: (err) =>
+      setErrorMsg(err instanceof ApiError ? err.message : 'No se pudo cancelar la inscripción.'),
   });
 
   const handleSubmit = (e: React.FormEvent) => {
