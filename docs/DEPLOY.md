@@ -13,21 +13,23 @@ Este documento describe cómo desplegar **Agora Campus** en entornos productivos
 
 En `NODE_ENV=production`, [`apps/api/src/config/env.schema.ts`](../apps/api/src/config/env.schema.ts) **bloquea el arranque** si detecta valores por defecto de desarrollo. Configura obligatoriamente:
 
-| Variable                                                                                         | Valor requerido en producción                                                     |
-| :----------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| `NODE_ENV`                                                                                       | `production`                                                                      |
-| `DEMO_MODE`                                                                                      | `false` (forzado por código en producción)                                        |
-| `SWAGGER_ENABLED`                                                                                | `false` recomendado en producción                                                 |
-| `CORS_ORIGINS`                                                                                   | Dominio(s) exactos del frontend (ej. `https://app.agoracampus.cl`)                |
-| `JWT_ACCESS_SECRET`                                                                              | Secreto aleatorio >= 32 caracteres (distinto de dev)                              |
-| `JWT_REFRESH_SECRET`                                                                             | Secreto aleatorio distinto de `JWT_ACCESS_SECRET` (>= 32 chars)                   |
-| `COOKIE_SECURE`                                                                                  | `true` (obligatorio sobre HTTPS)                                                  |
-| `COOKIE_DOMAIN`                                                                                  | Dominio compartido si API y Web están en subdominios                              |
-| `DATABASE_URL`                                                                                   | URI PostgreSQL 16 productiva                                                      |
-| `REDIS_URL`                                                                                      | URI Redis 7 (con usuario/contraseña si aplica)                                    |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_FORCE_PATH_STYLE` | Credenciales reales del bucket S3/R2 (nunca `minioadmin`)                         |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`                   | Credenciales SMTP reales                                                          |
-| `VITE_API_URL`                                                                                   | URL pública del backend al compilar `apps/web` (ej. `https://api.agoracampus.cl`) |
+| Variable                                                                                         | Valor requerido en producción                                                                     |
+| :----------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| `NODE_ENV`                                                                                       | `production`                                                                                      |
+| `DEMO_MODE`                                                                                      | `false` (forzado por código en producción salvo `ALLOW_SHOWCASE_DEMO=true`)                       |
+| `ALLOW_SHOWCASE_DEMO`                                                                            | `false` en producción real; `true` solo en entornos públicos de demo/portafolio                   |
+| `SWAGGER_ENABLED`                                                                                | `false` recomendado en producción                                                                 |
+| `CORS_ORIGINS`                                                                                   | Dominio(s) exactos del frontend (ej. `https://app.agoracampus.cl`)                                |
+| `JWT_ACCESS_SECRET`                                                                              | Secreto aleatorio >= 32 caracteres (distinto de dev)                                              |
+| `JWT_REFRESH_SECRET`                                                                             | Secreto aleatorio distinto de `JWT_ACCESS_SECRET` (>= 32 chars)                                   |
+| `COOKIE_SECURE`                                                                                  | `true` (obligatorio sobre HTTPS)                                                                  |
+| `COOKIE_SAME_SITE`                                                                               | `lax` por defecto; usa `none` (con `COOKIE_SECURE=true`) si web y API están en dominios distintos |
+| `COOKIE_DOMAIN`                                                                                  | Dominio compartido si API y Web están en subdominios                                              |
+| `DATABASE_URL`                                                                                   | URI PostgreSQL 16 productiva                                                                      |
+| `REDIS_URL`                                                                                      | URI Redis 7 (con usuario/contraseña si aplica)                                                    |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_FORCE_PATH_STYLE` | Credenciales reales del bucket S3/R2 (nunca `minioadmin`)                                         |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`                   | Credenciales SMTP reales                                                                          |
+| `VITE_API_URL`                                                                                   | URL pública del backend al compilar `apps/web` (ej. `https://api.agoracampus.cl`)                 |
 
 ## 3. Opción A — Despliegue con Docker Compose productivo
 

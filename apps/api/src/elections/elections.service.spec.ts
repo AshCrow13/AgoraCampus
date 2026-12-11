@@ -294,6 +294,74 @@ describe('ElectionsService', () => {
     expect(storageMock.uploadBuffer).not.toHaveBeenCalled();
   });
 
+  it('retries PDF generation and S3 upload when CLOSED election has missing minutes metadata', async () => {
+    const now = new Date();
+    prismaMock.election.findFirst.mockResolvedValue({
+      id: 'el-1',
+      organizationId: 'org-1',
+      title: 'Elección CEE',
+      description: 'Desc',
+      status: 'CLOSED',
+      startsAt: new Date(now.getTime() - 10_000),
+      endsAt: now,
+      closedAt: now,
+      minutesObjectKey: null,
+      tallySha256: null,
+      closeJobId: 'close-election-el-1',
+      organization: { name: 'CEE Informática', slug: 'cee-inf-uach' },
+      options: [{ id: 'opt-1', label: 'Lista A' }],
+    });
+    prismaMock.ballot.groupBy.mockResolvedValue([{ optionId: 'opt-1', _count: { _all: 1 } }]);
+    prismaMock.votingReceipt.count.mockResolvedValue(1);
+    prismaMock.membership.count.mockResolvedValue(2);
+    minutesMock.generateMinutesPdf.mockResolvedValue({
+      buffer: Buffer.from('%PDF-1.4 mock'),
+      sha256: 'retry-sha256',
+    });
+    storageMock.uploadBuffer.mockResolvedValue({
+      key: 'orgs/org-1/elections/el-1/acta.pdf',
+      sha256: 'retry-sha256',
+    });
+
+    await service.closeElection('org-1', 'el-1', 'AUTO_JOB');
+
+    expect(prismaMock.election.updateMany).not.toHaveBeenCalled();
+    expect(minutesMock.generateMinutesPdf).toHaveBeenCalledTimes(1);
+    expect(storageMock.uploadBuffer).toHaveBeenCalledTimes(1);
+    expect(prismaMock.election.update).toHaveBeenCalledWith({
+      where: { id: 'el-1' },
+      data: expect.objectContaining({
+        tallySha256: 'retry-sha256',
+        minutesObjectKey: 'orgs/org-1/elections/el-1/acta.pdf',
+      }),
+    });
+  });
+
+  it('skips PDF generation when CLOSED election already has minutesObjectKey and tallySha256', async () => {
+    const now = new Date();
+    prismaMock.election.findFirst.mockResolvedValue({
+      id: 'el-1',
+      organizationId: 'org-1',
+      title: 'Elección CEE',
+      description: 'Desc',
+      status: 'CLOSED',
+      startsAt: new Date(now.getTime() - 10_000),
+      endsAt: now,
+      closedAt: now,
+      minutesObjectKey: 'orgs/org-1/elections/el-1/acta.pdf',
+      tallySha256: 'existing-sha256',
+      closeJobId: null,
+      organization: { name: 'CEE Informática', slug: 'cee-inf-uach' },
+      options: [],
+    });
+
+    await service.closeElection('org-1', 'el-1', 'AUTO_JOB');
+
+    expect(prismaMock.election.updateMany).not.toHaveBeenCalled();
+    expect(minutesMock.generateMinutesPdf).not.toHaveBeenCalled();
+    expect(storageMock.uploadBuffer).not.toHaveBeenCalled();
+  });
+
   it('verifies receipt codes accurately', async () => {
     prismaMock.election.findFirst.mockResolvedValue({ id: 'el-1' });
     prismaMock.votingReceipt.findFirst.mockResolvedValueOnce({

@@ -46,4 +46,38 @@ describe('validateEnv', () => {
     expect(customEnv.SMTP_USER).toBe('apikey');
     expect(customEnv.SMTP_PASS).toBe('secret');
   });
+
+  it('requires COOKIE_SECURE=true when COOKIE_SAME_SITE is none', () => {
+    expect(() =>
+      validateEnv({
+        NODE_ENV: 'development',
+        COOKIE_SAME_SITE: 'none',
+        COOKIE_SECURE: 'false',
+      }),
+    ).toThrow(/COOKIE_SECURE must be true when COOKIE_SAME_SITE is none/);
+
+    const valid = validateEnv({
+      NODE_ENV: 'development',
+      COOKIE_SAME_SITE: 'none',
+      COOKIE_SECURE: 'true',
+    });
+    expect(valid.COOKIE_SAME_SITE).toBe('none');
+    expect(valid.COOKIE_SECURE).toBe(true);
+  });
+
+  it('allows DEMO_MODE in production only when ALLOW_SHOWCASE_DEMO=true is explicitly set', () => {
+    const showcaseEnv = validateEnv({
+      NODE_ENV: 'production',
+      JWT_ACCESS_SECRET: 'prod-access-secret-very-secure-123456',
+      JWT_REFRESH_SECRET: 'prod-refresh-secret-very-secure-123456',
+      S3_ACCESS_KEY: 'prod-s3-key',
+      S3_SECRET_KEY: 'prod-s3-secret',
+      COOKIE_SECURE: 'true',
+      DEMO_MODE: 'true',
+      ALLOW_SHOWCASE_DEMO: 'true',
+    });
+
+    expect(showcaseEnv.DEMO_MODE).toBe(true);
+    expect(showcaseEnv.ALLOW_SHOWCASE_DEMO).toBe(true);
+  });
 });

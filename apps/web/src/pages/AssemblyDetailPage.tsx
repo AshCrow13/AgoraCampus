@@ -30,6 +30,7 @@ import {
   fetchAssemblyQrToken,
   getAccessToken,
   openAssembly,
+  refreshSession,
 } from '@/lib/api';
 
 export function AssemblyDetailPage() {
@@ -89,12 +90,15 @@ export function AssemblyDetailPage() {
     const token = getAccessToken();
     if (!token) return;
 
+    let retryingAuth = false;
+
     const socket = io(`${API_BASE_URL || ''}/assemblies`, {
-      auth: { token },
+      auth: (cb) => cb({ token: getAccessToken() }),
       withCredentials: true,
     });
 
     socket.on('connect', () => {
+      retryingAuth = false;
       setSocketConnected(true);
       socket.emit(
         'assembly:join',
@@ -105,6 +109,18 @@ export function AssemblyDetailPage() {
           }
         },
       );
+    });
+
+    socket.on('connect_error', (err) => {
+      setSocketConnected(false);
+      if (err.message === 'Unauthorized' && !retryingAuth) {
+        retryingAuth = true;
+        void refreshSession().then((refreshed) => {
+          if (refreshed?.accessToken) {
+            socket.connect();
+          }
+        });
+      }
     });
 
     socket.on('disconnect', () => {

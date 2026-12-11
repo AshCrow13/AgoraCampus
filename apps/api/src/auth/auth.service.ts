@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 
 import {
   BadRequestException,
@@ -174,7 +174,18 @@ export class AuthService {
     const refreshMaxAgeMs = this.getRefreshMaxAgeMs();
     const expiresAt = new Date(Date.now() + refreshMaxAgeMs);
 
+    let raceDetected = false;
     await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.refreshToken.updateMany({
+        where: { id: storedToken.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+
+      if (claimed.count === 0) {
+        raceDetected = true;
+        return;
+      }
+
       const replacement = await tx.refreshToken.create({
         data: {
           userId: storedToken.userId,
@@ -189,11 +200,18 @@ export class AuthService {
       await tx.refreshToken.update({
         where: { id: storedToken.id },
         data: {
-          revokedAt: new Date(),
           replacedById: replacement.id,
         },
       });
     });
+
+    if (raceDetected) {
+      await this.prisma.refreshToken.updateMany({
+        where: { familyId: storedToken.familyId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      throw new UnauthorizedException('Refresh token reuse detected');
+    }
 
     const authUser = await this.getMe(storedToken.userId);
     const accessToken = await this.signAccessToken(authUser);
@@ -270,7 +288,8 @@ export class AuthService {
   getDemoAccounts(): DemoAccountsResponse {
     const nodeEnv = this.configService.get('NODE_ENV', { infer: true });
     const demoMode = this.configService.get('DEMO_MODE', { infer: true });
-    const enabled = nodeEnv !== 'production' && demoMode;
+    const allowShowcase = Boolean(this.configService.get('ALLOW_SHOWCASE_DEMO', { infer: true }));
+    const enabled = demoMode && (nodeEnv !== 'production' || allowShowcase);
 
     return {
       enabled,
@@ -326,6 +345,7 @@ export class AuthService {
   }
 
   private hashToken(rawToken: string): string {
-    return createHash('sha256').update(rawToken).digest('hex');
+    const refreshSecret = this.configService.get('JWT_REFRESH_SECRET', { infer: true });
+    return createHmac('sha256', refreshSecret).update(rawToken).digest('hex');
   }
 }

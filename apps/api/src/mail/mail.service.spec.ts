@@ -178,4 +178,66 @@ describe('MailService', () => {
       },
     });
   });
+
+  it('reverts status to QUEUED and rethrows on unexpected error when not final attempt', async () => {
+    prismaMock.mailBroadcast.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.mailBroadcast.findUnique.mockResolvedValue({
+      id: 'mb-err',
+      organizationId: 'org-1',
+      subject: 'Aviso',
+      bodyText: 'Mensaje',
+      targetRole: null,
+      organization: { name: 'CEE', shortName: 'CEE' },
+    });
+    prismaMock.membership.findMany.mockRejectedValue(new Error('DB connection lost'));
+
+    await expect(service.processBroadcast('mb-err', { isFinalAttempt: false })).rejects.toThrow(
+      'DB connection lost',
+    );
+
+    expect(prismaMock.mailBroadcast.update).toHaveBeenLastCalledWith({
+      where: { id: 'mb-err' },
+      data: { status: 'QUEUED' },
+    });
+  });
+
+  it('reverts to QUEUED and throws for retry when all emails fail on non-final attempt, and marks FAILED on final attempt', async () => {
+    prismaMock.mailBroadcast.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.mailBroadcast.findUnique.mockResolvedValue({
+      id: 'mb-fail',
+      organizationId: 'org-1',
+      subject: 'Aviso',
+      bodyText: 'Mensaje',
+      targetRole: null,
+      organization: { name: 'CEE', shortName: 'CEE' },
+    });
+    prismaMock.membership.findMany.mockResolvedValue([
+      { id: 'mem-1', user: { email: 'a@uach.cl', firstName: 'A', lastName: 'B' } },
+    ]);
+    sendMailMock.mockRejectedValue(new Error('SMTP down'));
+
+    await expect(service.processBroadcast('mb-fail', { isFinalAttempt: false })).rejects.toThrow(
+      /retrying/,
+    );
+    expect(prismaMock.mailBroadcast.update).toHaveBeenLastCalledWith({
+      where: { id: 'mb-fail' },
+      data: {
+        status: 'QUEUED',
+        totalRecipients: 1,
+        sentCount: 0,
+        failedCount: 1,
+      },
+    });
+
+    await service.processBroadcast('mb-fail', { isFinalAttempt: true });
+    expect(prismaMock.mailBroadcast.update).toHaveBeenLastCalledWith({
+      where: { id: 'mb-fail' },
+      data: expect.objectContaining({
+        status: 'FAILED',
+        totalRecipients: 1,
+        sentCount: 0,
+        failedCount: 1,
+      }),
+    });
+  });
 });

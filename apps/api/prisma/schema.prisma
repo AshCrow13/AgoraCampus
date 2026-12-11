@@ -256,7 +256,7 @@ model VotingReceipt {
 }
 
 model Ballot {
-  id             String @id @default(cuid())
+  id             String @id @default(uuid())
   organizationId String
   electionId     String
   optionId       String

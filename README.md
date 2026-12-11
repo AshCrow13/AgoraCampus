@@ -2,6 +2,25 @@
 
 Plataforma SaaS multi-tenant para la gestión integral de **Centros de Estudiantes universitarios (CEE)** — evolución y re-arquitectura individual enfocada en seguridad, auditabilidad, tiempo real y escalabilidad operativa.
 
+## Capacidades Destacadas
+
+- **Multi-tenancy aislado por `organizationId`:** branding configurable, dominios institucionales permitidos y tipos de identificador por organización (`RUT`, `DNI`, `MATRICULA`) con RBAC (`SUPER_ADMIN`, `ORG_ADMIN`, `VOCALIA`, `STUDENT`).
+- **Voto secreto auditable + Actas PDF `SHA-256`:** separación transaccional entre `VotingReceipt` y `Ballot` (UUIDv4 sin enlaces de identidad ni timestamp), cierre programado vía `BullMQ` y actas oficiales PDF verificables con huella `SHA-256` almacenadas en S3/MinIO.
+- **Asambleas con QR rotativo `HMAC-SHA256` y quórum en vivo:** tokens temporales con ventana deslizante, validación `timingSafeEqual` y actualización instantánea de quórum vía `Socket.IO` autenticado por tenant.
+- **Repositorio documental, feedback anónimo y correos en lote:** validación por _magic bytes_, miniaturas WebP con `Sharp`, buzón de feedback anónimo real con código de seguimiento, bitácora de auditoría y difusión masiva asíncrona con `BullMQ` + `Nodemailer`.
+- **Analítica operativa:** KPIs y gráficos interactivos (`Recharts`) de participación electoral, quórum, padrón por carrera, feedback y ocupación de actividades.
+
+## Demo y Recorrido Visual
+
+> **Demo en vivo:** _(agrega aquí la URL de tu despliegue público cuando lo publiques; activa `DEMO_MODE=true` y `ALLOW_SHOWCASE_DEMO=true` solo en ese entorno showcase para habilitar el acceso rápido por roles)_.
+
+Vistas recomendadas para capturas/GIFs de presentación:
+
+1. **Acceso rápido multi-tenant y RBAC** (`/login`) — cambio instantáneo entre 2 CEE y `SUPER_ADMIN`.
+2. **Dashboard analítico** (`/app`) — KPIs, gráficos `Recharts` y estado en vivo de PostgreSQL y Redis.
+3. **Urna de voto secreto y Acta PDF** (`/app/elections/:id`) — emisión de voto, verificación de comprobante y descarga de acta `SHA-256`.
+4. **Proyector QR dinámico y quórum en vivo** (`/app/assemblies/:id`) — rotación HMAC-SHA256 y barra de quórum por `Socket.IO`.
+
 ## Arquitectura General
 
 ```mermaid
@@ -10,7 +29,7 @@ flowchart LR
   Shared["packages/shared\nZod + Tipos compartidos"] --> Web
   Shared --> Api
   Api --> Pg[("PostgreSQL 16\nShared DB + organizationId")]
-  Api --> Redis[("Redis 7\nBullMQ + Pub/Sub")]
+  Api --> Redis[("Redis 7\nColas BullMQ")]
   Api --> S3[("MinIO / S3\nActas PDF + Documentos")]
   Api --> Smtp["Mailpit / SMTP\nNotificaciones en lote"]
 ```
@@ -67,16 +86,16 @@ pnpm infra:up
 
 Servicios disponibles tras levantar `docker-compose.yml`:
 
-| Servicio                     | Endpoint / Puerto                          | Uso                                      |
-| :--------------------------- | :----------------------------------------- | :--------------------------------------- |
-| **Frontend (`apps/web`)**    | `http://localhost:5173`                    | Aplicación web                           |
-| **Backend API (`apps/api`)** | `http://localhost:3000/api/v1`             | API REST                                 |
-| **Swagger / OpenAPI**        | `http://localhost:3000/api/docs`           | Documentación interactiva                |
-| **Healthcheck Readiness**    | `http://localhost:3000/api/v1/health`      | Estado de PostgreSQL y Redis             |
-| **PostgreSQL 16**            | `localhost:5432`                           | Base de datos principal                  |
-| **Redis 7**                  | `localhost:6379`                           | Colas BullMQ y pub/sub                   |
-| **MinIO API / Console**      | `localhost:9000` / `http://localhost:9001` | Almacenamiento S3 local (`agora-campus`) |
-| **Mailpit UI / SMTP**        | `http://localhost:8025` / `localhost:1025` | Correos de prueba                        |
+| Servicio                     | Endpoint / Puerto                          | Uso                                                              |
+| :--------------------------- | :----------------------------------------- | :--------------------------------------------------------------- |
+| **Frontend (`apps/web`)**    | `http://localhost:5173`                    | Aplicación web                                                   |
+| **Backend API (`apps/api`)** | `http://localhost:3000/api/v1`             | API REST                                                         |
+| **Swagger / OpenAPI**        | `http://localhost:3000/api/docs`           | Documentación interactiva                                        |
+| **Healthcheck Readiness**    | `http://localhost:3000/api/v1/health`      | Estado de PostgreSQL y Redis                                     |
+| **PostgreSQL 16**            | `localhost:5432`                           | Base de datos principal                                          |
+| **Redis 7**                  | `localhost:6379`                           | Colas BullMQ (cierre automático de elecciones y correos en lote) |
+| **MinIO API / Console**      | `localhost:9000` / `http://localhost:9001` | Almacenamiento S3 local (`agora-campus`)                         |
+| **Mailpit UI / SMTP**        | `http://localhost:8025` / `localhost:1025` | Correos de prueba                                                |
 
 ### 3. Instalar dependencias, migrar BD y cargar seed Demo
 
@@ -120,3 +139,20 @@ pnpm dev
 | `pnpm db:deploy`                    | Aplica migraciones SQL pendientes en PostgreSQL                             |
 | `pnpm db:seed`                      | Carga 2 CEE, carreras y usuarios Demo de forma idempotente                  |
 | `pnpm infra:up` / `pnpm infra:down` | Inicia o detiene los contenedores Docker locales                            |
+
+## Decisiones Técnicas y Arquitectura (ADRs)
+
+Las decisiones arquitectónicas principales están documentadas en [`docs/adr/`](./docs/adr/README.md):
+
+| ADR                                                                                  | Decisión                                                                                    |
+| :----------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| [ADR-0001](./docs/adr/0001-monorepo-y-stack-base.md)                                 | Monorepo `pnpm`, stack base y multi-tenancy Nivel 3 (`organizationId`)                      |
+| [ADR-0002](./docs/adr/0002-autenticacion-jwt-refresh-y-rbac-multitenant.md)          | Access JWT en memoria, Refresh Token rotativo (`HMAC-SHA256` en cookie `HttpOnly`) y RBAC   |
+| [ADR-0003](./docs/adr/0003-votaciones-secretas-bullmq-y-actas-sha256.md)             | Votaciones secretas atómicas (`Ballot` UUIDv4), delayed jobs `BullMQ` y actas PDF `SHA-256` |
+| [ADR-0004](./docs/adr/0004-asambleas-qr-hmac-y-quorum-socketio.md)                   | Asambleas con QR dinámico `HMAC-SHA256` y quórum en vivo vía `Socket.IO`                    |
+| [ADR-0005](./docs/adr/0005-documentos-sharp-feedback-anonimo-audit-y-mail-bullmq.md) | Documentos S3 + `Sharp`, feedback anónimo real, `AuditLog` y correos en lote `BullMQ`       |
+| [ADR-0006](./docs/adr/0006-analitica-testing-e2e-y-despliegue-contenedores.md)       | Analítica con `Recharts`, pruebas E2E/componentes y despliegue en contenedores              |
+
+## Licencia
+
+Distribuido bajo la licencia MIT. Ver [LICENSE](./LICENSE) para más detalles.

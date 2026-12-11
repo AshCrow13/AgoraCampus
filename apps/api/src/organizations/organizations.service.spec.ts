@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 
@@ -9,6 +9,10 @@ import { OrganizationsService } from './organizations.service';
 describe('OrganizationsService', () => {
   let service: OrganizationsService;
   let prismaMock: {
+    organization: {
+      findUnique: jest.Mock;
+      update: jest.Mock;
+    };
     career: {
       findUnique: jest.Mock;
       findFirst: jest.Mock;
@@ -24,6 +28,10 @@ describe('OrganizationsService', () => {
 
   beforeEach(async () => {
     prismaMock = {
+      organization: {
+        findUnique: jest.fn(),
+        update: jest.fn(),
+      },
       career: {
         findUnique: jest.fn(),
         findFirst: jest.fn(),
@@ -147,6 +155,52 @@ describe('OrganizationsService', () => {
           previousRole: 'STUDENT',
           nextRole: 'VOCALIA',
         }),
+      }),
+    );
+  });
+
+  it('rejects ORG_ADMIN trying to toggle organization isActive', async () => {
+    await expect(
+      service.updateOrganization(
+        'org-1',
+        { isActive: false },
+        { id: 'admin-1', isSuperAdmin: false },
+      ),
+    ).rejects.toThrow(ForbiddenException);
+
+    expect(prismaMock.organization.update).not.toHaveBeenCalled();
+  });
+
+  it('allows SUPER_ADMIN to toggle organization isActive', async () => {
+    prismaMock.organization.findUnique.mockResolvedValue({ id: 'org-1' });
+    prismaMock.organization.update.mockResolvedValue({
+      id: 'org-1',
+      slug: 'cee-inf-uach',
+      name: 'CEE Informática',
+      shortName: 'CEE Inf',
+      allowedDomains: ['alumnos.uach.cl'],
+      identifierType: 'RUT',
+      identifierLabel: 'RUT',
+      primaryColor: '#1e3a8a',
+      secondaryColor: '#0f766e',
+      logoUrl: null,
+      isActive: false,
+      careers: [],
+      _count: { memberships: 3, careers: 3 },
+    });
+
+    const result = await service.updateOrganization(
+      'org-1',
+      { isActive: false },
+      { id: 'super-1', isSuperAdmin: true },
+      '127.0.0.1',
+    );
+
+    expect(result.isActive).toBe(false);
+    expect(prismaMock.organization.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'org-1' },
+        data: expect.objectContaining({ isActive: false }),
       }),
     );
   });

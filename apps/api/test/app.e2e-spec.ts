@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { organizationAnalyticsSchema } from '@agora/shared';
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -6,6 +8,7 @@ import request from 'supertest';
 
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { StorageService } from '../src/storage/storage.service';
 
 describe('Agora Campus API (E2E)', () => {
   let app: INestApplication;
@@ -19,11 +22,35 @@ describe('Agora Campus API (E2E)', () => {
 
   const createdActivityIds: string[] = [];
   const createdFeedbackIds: string[] = [];
+  const createdElectionIds: string[] = [];
+  const createdAssemblyIds: string[] = [];
+  const inMemoryObjects = new Map<string, Buffer>();
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(StorageService)
+      .useValue({
+        uploadBuffer: async (key: string, buffer: Buffer) => {
+          inMemoryObjects.set(key, buffer);
+          const sha256 = createHash('sha256').update(buffer).digest('hex');
+          return { key, sha256 };
+        },
+        getPresignedDownloadUrl: async (key: string) =>
+          `https://in-memory-storage.local/${encodeURIComponent(key)}`,
+        getObjectBuffer: async (key: string) => {
+          const buffer = inMemoryObjects.get(key);
+          if (!buffer) {
+            throw new Error(`Missing in-memory object: ${key}`);
+          }
+          return buffer;
+        },
+        deleteObject: async (key: string) => {
+          inMemoryObjects.delete(key);
+        },
+      })
+      .compile();
 
     app = moduleRef.createNestApplication();
     app.use(cookieParser());
@@ -91,6 +118,30 @@ describe('Agora Campus API (E2E)', () => {
         });
         await prisma.activity.deleteMany({
           where: { id: { in: createdActivityIds } },
+        });
+      }
+
+      if (createdElectionIds.length > 0) {
+        await prisma.auditLog.deleteMany({
+          where: {
+            entityType: 'Election',
+            entityId: { in: createdElectionIds },
+          },
+        });
+        await prisma.election.deleteMany({
+          where: { id: { in: createdElectionIds } },
+        });
+      }
+
+      if (createdAssemblyIds.length > 0) {
+        await prisma.auditLog.deleteMany({
+          where: {
+            entityType: 'Assembly',
+            entityId: { in: createdAssemblyIds },
+          },
+        });
+        await prisma.assembly.deleteMany({
+          where: { id: { in: createdAssemblyIds } },
         });
       }
     }
@@ -269,5 +320,179 @@ describe('Agora Campus API (E2E)', () => {
       .expect(200);
 
     expect(unregRes.body.remainingSpots).toBe(1);
+  });
+
+  it('completes secret election lifecycle: open, vote, block double vote, verify receipt, close & download SHA-256 PDF', async () => {
+    const server = app.getHttpServer();
+    const startsAt = new Date(Date.now() - 60_000).toISOString();
+    const endsAt = new Date(Date.now() + 3600_000).toISOString();
+
+    const createRes = await request(server)
+      .post(`/api/v1/organizations/${uachOrgId}/elections`)
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+      .send({
+        title: `Elección E2E Secreta (${Date.now()})`,
+        description: 'Prueba E2E de urna secreta y acta PDF',
+        startsAt,
+        endsAt,
+        options: [
+          { label: 'Opción Alpha', description: 'Primera alternativa' },
+          { label: 'Opción Beta', description: 'Segunda alternativa' },
+        ],
+      })
+      .expect(201);
+
+    const electionId = createRes.body.id as string;
+    const options = createRes.body.options as Array<{ id: string }>;
+    createdElectionIds.push(electionId);
+    expect(options).toHaveLength(2);
+
+    const openRes = await request(server)
+      .post(`/api/v1/organizations/${uachOrgId}/elections/${electionId}/open`)
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+      .expect(200);
+
+    expect(openRes.body.status).toBe('OPEN');
+
+    const studentVoteRes = await request(server)
+      .post(`/api/v1/organizations/${uachOrgId}/elections/${electionId}/vote`)
+      .set('Authorization', `Bearer ${studentAccessToken}`)
+      .send({ optionId: options[0]!.id })
+      .expect(201);
+
+    const receiptCode = studentVoteRes.body.receiptCode as string;
+    expect(receiptCode).toMatch(/^AG-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$/);
+
+    await request(server)
+      .post(`/api/v1/organizations/${uachOrgId}/elections/${electionId}/vote`)
+      .set('Authorization', `Bearer ${studentAccessToken}`)
+      .send({ optionId: options[1]!.id })
+      .expect(409);
+
+    await request(server)
+      .post(`/api/v1/organizations/${uachOrgId}/elections/${electionId}/vote`)
+      .set('Authorization', `Bearer ${vocaliaAccessToken}`)
+      .send({ optionId: options[1]!.id })
+      .expect(201);
+
+    const verifyRes = await request(server)
+      .get(`/api/v1/organizations/${uachOrgId}/elections/${electionId}/receipts/verify`)
+      .query({ code: receiptCode })
+      .set('Authorization', `Bearer ${studentAccessToken}`)
+      .expect(200);
+
+    expect(verifyRes.body.verified).toBe(true);
+    expect(verifyRes.body.receiptCode).toBe(receiptCode);
+
+    const ballots = await prisma.ballot.findMany({
+      where: { electionId },
+      select: { id: true },
+    });
+    expect(ballots).toHaveLength(2);
+    for (const ballot of ballots) {
+      expect(ballot.id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+      );
+    }
+
+    const closeRes = await request(server)
+      .post(`/api/v1/organizations/${uachOrgId}/elections/${electionId}/close`)
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+      .expect(200);
+
+    expect(closeRes.body.status).toBe('CLOSED');
+    expect(closeRes.body.results.totalReceipts).toBe(2);
+    expect(closeRes.body.results.totalBallots).toBe(2);
+    expect(closeRes.body.results.integrityVerified).toBe(true);
+    const tallySha256 = closeRes.body.tallySha256 as string;
+    expect(tallySha256).toMatch(/^[a-f0-9]{64}$/);
+
+    const pdfRes = await request(server)
+      .get(`/api/v1/organizations/${uachOrgId}/elections/${electionId}/minutes/download`)
+      .set('Authorization', `Bearer ${studentAccessToken}`)
+      .buffer(true)
+      .parse((res, callback) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer | Uint8Array | string) => {
+          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+        });
+        res.on('end', () => callback(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+
+    expect(pdfRes.headers['content-type']).toContain('application/pdf');
+    expect(pdfRes.headers['x-content-sha256']).toBe(tallySha256);
+    const pdfBuffer = pdfRes.body as Buffer;
+    expect(pdfBuffer.subarray(0, 5).toString('ascii')).toBe('%PDF-');
+    expect(createHash('sha256').update(pdfBuffer).digest('hex')).toBe(tallySha256);
+  });
+
+  it('completes assembly QR HMAC lifecycle: open, RBAC on qr-token, check-in, duplicate guard, and close', async () => {
+    const server = app.getHttpServer();
+    const scheduledAt = new Date().toISOString();
+
+    const createRes = await request(server)
+      .post(`/api/v1/organizations/${uachOrgId}/assemblies`)
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+      .send({
+        title: `Asamblea E2E QR (${Date.now()})`,
+        description: 'Prueba E2E de QR dinámico HMAC y quórum',
+        location: 'Sala E2E',
+        scheduledAt,
+        quorumPercentage: 30,
+        qrRotationSeconds: 30,
+      })
+      .expect(201);
+
+    const assemblyId = createRes.body.id as string;
+    createdAssemblyIds.push(assemblyId);
+
+    const openRes = await request(server)
+      .post(`/api/v1/organizations/${uachOrgId}/assemblies/${assemblyId}/open`)
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+      .expect(200);
+
+    expect(openRes.body.status).toBe('OPEN');
+
+    await request(server)
+      .get(`/api/v1/organizations/${uachOrgId}/assemblies/${assemblyId}/qr-token`)
+      .set('Authorization', `Bearer ${studentAccessToken}`)
+      .expect(403);
+
+    const qrRes = await request(server)
+      .get(`/api/v1/organizations/${uachOrgId}/assemblies/${assemblyId}/qr-token`)
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+      .expect(200);
+
+    const qrToken = qrRes.body.token as string;
+    expect(qrToken).toMatch(/^v1\./);
+
+    await request(server)
+      .post(`/api/v1/organizations/${uachOrgId}/assemblies/${assemblyId}/check-in`)
+      .set('Authorization', `Bearer ${studentAccessToken}`)
+      .send({ token: 'v1.invalid.0.bad' })
+      .expect(400);
+
+    const checkInRes = await request(server)
+      .post(`/api/v1/organizations/${uachOrgId}/assemblies/${assemblyId}/check-in`)
+      .set('Authorization', `Bearer ${studentAccessToken}`)
+      .send({ token: qrToken })
+      .expect(201);
+
+    expect(checkInRes.body.quorum.attendeesCount).toBe(1);
+    expect(checkInRes.body.quorum.quorumReached).toBe(true);
+
+    await request(server)
+      .post(`/api/v1/organizations/${uachOrgId}/assemblies/${assemblyId}/check-in`)
+      .set('Authorization', `Bearer ${studentAccessToken}`)
+      .send({ token: qrToken })
+      .expect(409);
+
+    const closeRes = await request(server)
+      .post(`/api/v1/organizations/${uachOrgId}/assemblies/${assemblyId}/close`)
+      .set('Authorization', `Bearer ${adminAccessToken}`)
+      .expect(200);
+
+    expect(closeRes.body.status).toBe('CLOSED');
   });
 });

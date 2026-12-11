@@ -1,3 +1,5 @@
+import { createHash, createHmac } from 'node:crypto';
+
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -65,6 +67,7 @@ describe('AuthService', () => {
       NODE_ENV: 'development',
       DEMO_MODE: true,
       JWT_REFRESH_EXPIRES_IN: '7d',
+      JWT_REFRESH_SECRET: 'test-refresh-secret-minimum-32-chars',
     };
 
     prismaMock = {
@@ -185,6 +188,7 @@ describe('AuthService', () => {
       expiresAt: new Date(Date.now() + 60_000),
       user: { id: 'user-1', isActive: true },
     });
+    prismaMock.refreshToken.updateMany.mockResolvedValue({ count: 1 });
     prismaMock.refreshToken.create.mockResolvedValue({ id: 'rt-2' });
     prismaMock.refreshToken.update.mockResolvedValue({ id: 'rt-1' });
     prismaMock.user.findUnique.mockResolvedValue(sampleUserWithMembership);
@@ -193,12 +197,68 @@ describe('AuthService', () => {
 
     expect(result.auth.accessToken).toBe('signed-access-jwt');
     expect(result.refreshToken).not.toBe('raw-valid-token');
+    expect(prismaMock.refreshToken.updateMany).toHaveBeenCalledWith({
+      where: { id: 'rt-1', revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
     expect(prismaMock.refreshToken.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'rt-1' },
         data: expect.objectContaining({ replacedById: 'rt-2' }),
       }),
     );
+  });
+
+  it('detects concurrent race during refresh rotation and revokes token family', async () => {
+    prismaMock.refreshToken.findUnique.mockResolvedValue({
+      id: 'rt-1',
+      userId: 'user-1',
+      familyId: 'fam-race',
+      revokedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
+      user: { id: 'user-1', isActive: true },
+    });
+    prismaMock.refreshToken.updateMany
+      .mockResolvedValueOnce({ count: 0 })
+      .mockResolvedValueOnce({ count: 1 });
+
+    await expect(service.refresh('concurrent-token')).rejects.toThrow(
+      'Refresh token reuse detected',
+    );
+
+    expect(prismaMock.refreshToken.create).not.toHaveBeenCalled();
+    expect(prismaMock.refreshToken.updateMany).toHaveBeenLastCalledWith({
+      where: { familyId: 'fam-race', revokedAt: null },
+      data: { revokedAt: expect.any(Date) },
+    });
+  });
+
+  it('hashes refresh tokens using HMAC-SHA256 with JWT_REFRESH_SECRET instead of plain SHA-256', async () => {
+    prismaMock.refreshToken.findUnique.mockResolvedValue({
+      id: 'rt-1',
+      userId: 'user-1',
+      familyId: 'fam-1',
+      revokedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
+      user: { id: 'user-1', isActive: true },
+    });
+    prismaMock.refreshToken.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.refreshToken.create.mockResolvedValue({ id: 'rt-2' });
+    prismaMock.refreshToken.update.mockResolvedValue({ id: 'rt-1' });
+    prismaMock.user.findUnique.mockResolvedValue(sampleUserWithMembership);
+
+    const result = await service.refresh('raw-valid-token');
+    const expectedHmac = createHmac('sha256', 'test-refresh-secret-minimum-32-chars')
+      .update(result.refreshToken)
+      .digest('hex');
+    const plainSha256 = createHash('sha256').update(result.refreshToken).digest('hex');
+
+    expect(prismaMock.refreshToken.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ tokenHash: expectedHmac }),
+      }),
+    );
+    expect(expectedHmac).not.toBe(plainSha256);
   });
 
   it('revokes entire refresh token family on reuse detection', async () => {
@@ -226,5 +286,16 @@ describe('AuthService', () => {
     const result = service.getDemoAccounts();
 
     expect(result).toEqual({ enabled: false, accounts: [] });
+  });
+
+  it('exposes demo accounts in production only when DEMO_MODE and ALLOW_SHOWCASE_DEMO are enabled', () => {
+    configValues.NODE_ENV = 'production';
+    configValues.DEMO_MODE = true;
+    configValues.ALLOW_SHOWCASE_DEMO = true;
+
+    const result = service.getDemoAccounts();
+
+    expect(result.enabled).toBe(true);
+    expect(result.accounts.length).toBeGreaterThan(0);
   });
 });

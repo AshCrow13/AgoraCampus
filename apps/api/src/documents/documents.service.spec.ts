@@ -11,7 +11,7 @@ import { DocumentsService } from './documents.service';
 describe('DocumentsService', () => {
   let service: DocumentsService;
   let prismaMock: {
-    document: { create: jest.Mock; findFirst: jest.Mock };
+    document: { create: jest.Mock; findFirst: jest.Mock; delete: jest.Mock };
   };
   let storageMock: {
     uploadBuffer: jest.Mock;
@@ -30,7 +30,7 @@ describe('DocumentsService', () => {
 
   beforeEach(async () => {
     prismaMock = {
-      document: { create: jest.fn(), findFirst: jest.fn() },
+      document: { create: jest.fn(), findFirst: jest.fn(), delete: jest.fn() },
     };
     storageMock = {
       uploadBuffer: jest.fn(),
@@ -210,5 +210,31 @@ describe('DocumentsService', () => {
       expect.stringMatching(/^orgs\/org-1\/documents\/.+\/thumb\.webp$/),
     );
     expect(storageMock.deleteObject).toHaveBeenCalledWith('orgs/org-1/documents/uuid/afiche.png');
+  });
+
+  it('deletes database record before cleaning up S3 objects', async () => {
+    const callOrder: string[] = [];
+    prismaMock.document.findFirst.mockResolvedValue({
+      id: 'doc-1',
+      organizationId: 'org-1',
+      title: 'Acta',
+      fileName: 'acta.pdf',
+      objectKey: 'orgs/org-1/documents/uuid/acta.pdf',
+      thumbnailObjectKey: 'orgs/org-1/documents/uuid/thumb.webp',
+    });
+    prismaMock.document.delete.mockImplementation(async () => {
+      callOrder.push('db.delete');
+      return { id: 'doc-1' };
+    });
+    storageMock.deleteObject.mockImplementation(async (key: string) => {
+      callOrder.push(`s3.delete:${key}`);
+    });
+
+    const result = await service.deleteDocument('org-1', 'doc-1', 'user-1');
+
+    expect(result).toEqual({ deleted: true });
+    expect(callOrder[0]).toBe('db.delete');
+    expect(storageMock.deleteObject).toHaveBeenCalledWith('orgs/org-1/documents/uuid/acta.pdf');
+    expect(storageMock.deleteObject).toHaveBeenCalledWith('orgs/org-1/documents/uuid/thumb.webp');
   });
 });

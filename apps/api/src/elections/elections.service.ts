@@ -400,41 +400,53 @@ export class ElectionsService {
       throw new NotFoundException('Elección no encontrada en esta organización');
     }
 
-    if (election.status === 'CLOSED' || election.status === 'CANCELLED') {
+    if (election.status === 'CANCELLED') {
       if (user) {
         return this.getElectionDetail(organizationId, election.id, user, membership);
       }
       return null;
     }
 
-    const closedAt = new Date();
-    const transition = await this.prisma.election.updateMany({
-      where: {
-        id: election.id,
-        organizationId,
-        status: { in: ['DRAFT', 'SCHEDULED', 'OPEN'] },
-      },
-      data: {
-        status: 'CLOSED',
-        closedAt,
-      },
-    });
+    const isPendingMinutesRetry =
+      election.status === 'CLOSED' && (!election.minutesObjectKey || !election.tallySha256);
 
-    if (transition.count === 0) {
+    if (election.status === 'CLOSED' && !isPendingMinutesRetry) {
       if (user) {
         return this.getElectionDetail(organizationId, election.id, user, membership);
       }
       return null;
     }
 
-    if (trigger === 'MANUAL' && election.closeJobId) {
-      try {
-        const scheduledJob = await this.electionsQueue.getJob(election.closeJobId);
-        if (scheduledJob) {
-          await scheduledJob.remove();
+    const closedAt = election.closedAt ?? new Date();
+    if (!isPendingMinutesRetry) {
+      const transition = await this.prisma.election.updateMany({
+        where: {
+          id: election.id,
+          organizationId,
+          status: { in: ['DRAFT', 'SCHEDULED', 'OPEN'] },
+        },
+        data: {
+          status: 'CLOSED',
+          closedAt,
+        },
+      });
+
+      if (transition.count === 0) {
+        if (user) {
+          return this.getElectionDetail(organizationId, election.id, user, membership);
         }
-      } catch {
-        // Ignore if job is already running or completed.
+        return null;
+      }
+
+      if (trigger === 'MANUAL' && election.closeJobId) {
+        try {
+          const scheduledJob = await this.electionsQueue.getJob(election.closeJobId);
+          if (scheduledJob) {
+            await scheduledJob.remove();
+          }
+        } catch {
+          // Ignore if job is already running or completed.
+        }
       }
     }
 

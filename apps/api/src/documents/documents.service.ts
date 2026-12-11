@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { DocumentCategory, DocumentItem, DocumentPresignedResponse } from '@agora/shared';
 import type { Membership } from '@prisma/client';
 import sharp from 'sharp';
@@ -34,6 +34,8 @@ export interface UploadedFileLike {
 
 @Injectable()
 export class DocumentsService {
+  private readonly logger = new Logger(DocumentsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly storageService: StorageService,
@@ -270,15 +272,23 @@ export class DocumentsService {
       throw new NotFoundException('Documento no encontrado en esta organización');
     }
 
-    await Promise.all([
-      this.storageService.deleteObject(doc.objectKey),
-      doc.thumbnailObjectKey
-        ? this.storageService.deleteObject(doc.thumbnailObjectKey)
-        : Promise.resolve(),
-    ]);
-
     await this.prisma.document.delete({
       where: { id: doc.id },
+    });
+
+    const keysToDelete = [
+      doc.objectKey,
+      ...(doc.thumbnailObjectKey ? [doc.thumbnailObjectKey] : []),
+    ];
+    const deleteResults = await Promise.allSettled(
+      keysToDelete.map((key) => this.storageService.deleteObject(key)),
+    );
+    deleteResults.forEach((result, idx) => {
+      if (result.status === 'rejected') {
+        this.logger.warn(
+          `Failed to delete S3 object ${keysToDelete[idx]} for document ${doc.id}: ${result.reason}`,
+        );
+      }
     });
 
     await this.auditService.record({

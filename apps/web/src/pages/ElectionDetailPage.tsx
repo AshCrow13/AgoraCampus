@@ -34,6 +34,8 @@ export function ElectionDetailPage() {
   const queryClient = useQueryClient();
 
   const [selectedOptionId, setSelectedOptionId] = useState<string>('');
+  const [confirmingVote, setConfirmingVote] = useState(false);
+  const [confirmingClose, setConfirmingClose] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [verifyCode, setVerifyCode] = useState('');
   const [verifyResult, setVerifyResult] = useState<{
@@ -48,7 +50,10 @@ export function ElectionDetailPage() {
     queryKey: ['election-detail', activeOrgId, electionId],
     queryFn: () => fetchElectionDetail(activeOrgId!, electionId!),
     enabled: Boolean(activeOrgId && electionId),
-    refetchInterval: 5_000,
+    refetchInterval: (query) =>
+      query.state.data?.status === 'CLOSED' || query.state.data?.status === 'CANCELLED'
+        ? false
+        : 5_000,
   });
 
   const invalidateElection = async () => {
@@ -72,6 +77,7 @@ export function ElectionDetailPage() {
     mutationFn: () => closeElection(activeOrgId!, electionId!),
     onSuccess: async () => {
       setActionError(null);
+      setConfirmingClose(false);
       await invalidateElection();
     },
     onError: (err) =>
@@ -82,6 +88,7 @@ export function ElectionDetailPage() {
     mutationFn: () => castVote(activeOrgId!, electionId!, selectedOptionId),
     onSuccess: async () => {
       setActionError(null);
+      setConfirmingVote(false);
       await invalidateElection();
     },
     onError: (err) =>
@@ -178,15 +185,39 @@ export function ElectionDetailPage() {
               </Button>
             )}
 
-            {election.status === 'OPEN' && (
+            {election.status === 'OPEN' && !confirmingClose && (
               <Button
                 variant="outline"
-                onClick={() => closeMutation.mutate()}
+                onClick={() => setConfirmingClose(true)}
                 disabled={closeMutation.isPending}
               >
                 <Lock className="h-4 w-4" />
-                {closeMutation.isPending ? 'Cerrando...' : 'Cerrar ahora y emitir Acta PDF'}
+                Cerrar ahora y emitir Acta PDF
               </Button>
+            )}
+
+            {election.status === 'OPEN' && confirmingClose && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5">
+                <span className="text-xs font-medium text-amber-900">
+                  Esta acción cierra la urna definitivamente:
+                </span>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => closeMutation.mutate()}
+                  disabled={closeMutation.isPending}
+                >
+                  {closeMutation.isPending ? 'Cerrando...' : 'Confirmar cierre definitivo'}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setConfirmingClose(false)}
+                  disabled={closeMutation.isPending}
+                >
+                  Cancelar
+                </Button>
+              </div>
             )}
           </div>
         )}
@@ -229,7 +260,10 @@ export function ElectionDetailPage() {
                         <button
                           key={option.id}
                           type="button"
-                          onClick={() => setSelectedOptionId(option.id)}
+                          onClick={() => {
+                            setSelectedOptionId(option.id);
+                            setConfirmingVote(false);
+                          }}
                           className={`w-full rounded-xl border p-4 text-left transition-all cursor-pointer ${
                             active
                               ? 'border-primary bg-primary/5 ring-2 ring-primary/20'
@@ -247,16 +281,45 @@ export function ElectionDetailPage() {
                     })}
                   </div>
 
-                  <Button
-                    className="w-full"
-                    disabled={!selectedOptionId || voteMutation.isPending}
-                    onClick={() => voteMutation.mutate()}
-                  >
-                    <ShieldCheck className="h-4 w-4" />
-                    {voteMutation.isPending
-                      ? 'Registrando voto secreto...'
-                      : 'Confirmar y emitir voto secreto'}
-                  </Button>
+                  {!confirmingVote ? (
+                    <Button
+                      className="w-full"
+                      disabled={!selectedOptionId || voteMutation.isPending}
+                      onClick={() => setConfirmingVote(true)}
+                    >
+                      <ShieldCheck className="h-4 w-4" />
+                      Confirmar y emitir voto secreto
+                    </Button>
+                  ) : (
+                    <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
+                      <p className="text-xs text-foreground">
+                        Estás por emitir un voto secreto definitivo por{' '}
+                        <strong>
+                          {election.options.find((opt) => opt.id === selectedOptionId)?.label}
+                        </strong>
+                        . Esta acción no se puede deshacer.
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          className="flex-1"
+                          disabled={voteMutation.isPending}
+                          onClick={() => voteMutation.mutate()}
+                        >
+                          <ShieldCheck className="h-4 w-4" />
+                          {voteMutation.isPending
+                            ? 'Registrando voto secreto...'
+                            : 'Sí, emitir voto definitivo'}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          disabled={voteMutation.isPending}
+                          onClick={() => setConfirmingVote(false)}
+                        >
+                          Cancelar
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
 

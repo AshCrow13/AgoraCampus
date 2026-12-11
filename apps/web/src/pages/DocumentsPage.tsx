@@ -43,13 +43,17 @@ export function DocumentsPage() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<DocumentCategory>('COMUNICADO');
+  const [isPublicToMembers, setIsPublicToMembers] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState<DocumentCategory | 'ALL'>('ALL');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [thumbPreviews, setThumbPreviews] = useState<Record<string, string>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const docsQuery = useQuery({
-    queryKey: ['documents', activeOrgId],
-    queryFn: () => fetchDocuments(activeOrgId!),
+    queryKey: ['documents', activeOrgId, selectedCategory],
+    queryFn: () =>
+      fetchDocuments(activeOrgId!, selectedCategory === 'ALL' ? undefined : selectedCategory),
     enabled: Boolean(activeOrgId),
   });
 
@@ -62,13 +66,14 @@ export function DocumentsPage() {
       formData.append('title', title.trim());
       if (description.trim()) formData.append('description', description.trim());
       formData.append('category', category);
-      formData.append('isPublicToMembers', 'true');
+      formData.append('isPublicToMembers', String(isPublicToMembers));
       formData.append('file', file);
       return uploadDocument(activeOrgId!, formData);
     },
     onSuccess: async () => {
       setTitle('');
       setDescription('');
+      setIsPublicToMembers(true);
       setFile(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
@@ -83,6 +88,7 @@ export function DocumentsPage() {
   const deleteMutation = useMutation({
     mutationFn: (documentId: string) => deleteDocument(activeOrgId!, documentId),
     onSuccess: async () => {
+      setConfirmDeleteId(null);
       setErrorMsg(null);
       await invalidate();
     },
@@ -200,6 +206,18 @@ export function DocumentsPage() {
               </div>
 
               <div className="sm:col-span-2">
+                <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isPublicToMembers}
+                    onChange={(e) => setIsPublicToMembers(e.target.checked)}
+                    className="h-4 w-4 rounded border-input accent-primary"
+                  />
+                  Visible para todos los miembros del CEE (desmarcar para uso interno de directiva)
+                </label>
+              </div>
+
+              <div className="sm:col-span-2">
                 <Button type="submit" disabled={!file || uploadMutation.isPending}>
                   {uploadMutation.isPending ? 'Subiendo a MinIO...' : 'Subir documento'}
                 </Button>
@@ -208,6 +226,26 @@ export function DocumentsPage() {
           </CardContent>
         </Card>
       )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          variant={selectedCategory === 'ALL' ? 'default' : 'outline'}
+          onClick={() => setSelectedCategory('ALL')}
+        >
+          Todas
+        </Button>
+        {DOCUMENT_CATEGORIES.map((cat) => (
+          <Button
+            key={cat}
+            size="sm"
+            variant={selectedCategory === cat ? 'default' : 'outline'}
+            onClick={() => setSelectedCategory(cat)}
+          >
+            {cat}
+          </Button>
+        ))}
+      </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         {documents.map((doc) => (
@@ -271,16 +309,37 @@ export function DocumentsPage() {
                   </Button>
                 )}
 
-                {canDelete && (
+                {canDelete && confirmDeleteId !== doc.id && (
                   <Button
                     variant="ghost"
                     size="icon"
                     disabled={deleteMutation.isPending}
-                    onClick={() => deleteMutation.mutate(doc.id)}
+                    onClick={() => setConfirmDeleteId(doc.id)}
                     aria-label="Eliminar documento"
                   >
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
+                )}
+
+                {canDelete && confirmDeleteId === doc.id && (
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      disabled={deleteMutation.isPending}
+                      onClick={() => deleteMutation.mutate(doc.id)}
+                    >
+                      Confirmar
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={deleteMutation.isPending}
+                      onClick={() => setConfirmDeleteId(null)}
+                    >
+                      Cancelar
+                    </Button>
+                  </div>
                 )}
               </div>
             </CardContent>

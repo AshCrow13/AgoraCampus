@@ -10,72 +10,75 @@ export class AnalyticsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getOrganizationAnalytics(organizationId: string): Promise<OrganizationAnalytics> {
+    const [activeMembers, careers, membersByCareerRaw, membersByRoleRaw, documentsCount] =
+      await Promise.all([
+        this.prisma.membership.count({
+          where: { organizationId, isActive: true },
+        }),
+        this.prisma.career.findMany({
+          where: { organizationId, isActive: true },
+          select: { id: true, code: true, name: true },
+          orderBy: { code: 'asc' },
+        }),
+        this.prisma.membership.groupBy({
+          by: ['careerId'],
+          where: { organizationId, isActive: true },
+          _count: { _all: true },
+        }),
+        this.prisma.membership.groupBy({
+          by: ['role'],
+          where: { organizationId, isActive: true },
+          _count: { _all: true },
+        }),
+        this.prisma.document.count({
+          where: { organizationId },
+        }),
+      ]);
+
+    const [elections, electionsCount, totalVotesCast, assemblies, assembliesCount] =
+      await Promise.all([
+        this.prisma.election.findMany({
+          where: { organizationId },
+          select: {
+            id: true,
+            title: true,
+            status: true,
+            _count: { select: { receipts: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+          take: 100,
+        }),
+        this.prisma.election.count({
+          where: { organizationId },
+        }),
+        this.prisma.votingReceipt.count({
+          where: { organizationId },
+        }),
+        this.prisma.assembly.findMany({
+          where: { organizationId },
+          select: {
+            id: true,
+            title: true,
+            status: true,
+            quorumPercentage: true,
+            _count: { select: { attendances: true } },
+          },
+          orderBy: { scheduledAt: 'desc' },
+          take: 100,
+        }),
+        this.prisma.assembly.count({
+          where: { organizationId },
+        }),
+      ]);
+
     const [
-      activeMembers,
-      careers,
-      membersByCareerRaw,
-      membersByRoleRaw,
-      elections,
-      electionsCount,
-      totalVotesCast,
-      assemblies,
-      assembliesCount,
       activities,
       activitiesCount,
       totalActivityRegistrations,
-      documentsCount,
       feedbackByCategoryRaw,
       feedbackByStatusRaw,
       mailBroadcastsSent,
     ] = await Promise.all([
-      this.prisma.membership.count({
-        where: { organizationId, isActive: true },
-      }),
-      this.prisma.career.findMany({
-        where: { organizationId, isActive: true },
-        select: { id: true, code: true, name: true },
-        orderBy: { code: 'asc' },
-      }),
-      this.prisma.membership.groupBy({
-        by: ['careerId'],
-        where: { organizationId, isActive: true },
-        _count: { _all: true },
-      }),
-      this.prisma.membership.groupBy({
-        by: ['role'],
-        where: { organizationId, isActive: true },
-        _count: { _all: true },
-      }),
-      this.prisma.election.findMany({
-        where: { organizationId },
-        select: {
-          id: true,
-          title: true,
-          status: true,
-          _count: { select: { receipts: true } },
-        },
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.election.count({
-        where: { organizationId },
-      }),
-      this.prisma.votingReceipt.count({
-        where: { organizationId },
-      }),
-      this.prisma.assembly.findMany({
-        where: { organizationId },
-        select: {
-          id: true,
-          title: true,
-          status: true,
-          quorumPercentage: true,
-          _count: { select: { attendances: true } },
-        },
-        orderBy: { scheduledAt: 'desc' },
-      }),
-      this.prisma.assembly.count({
-        where: { organizationId },
-      }),
       this.prisma.activity.findMany({
         where: { organizationId },
         select: {
@@ -91,9 +94,6 @@ export class AnalyticsService {
         where: { organizationId },
       }),
       this.prisma.activityRegistration.count({
-        where: { organizationId },
-      }),
-      this.prisma.document.count({
         where: { organizationId },
       }),
       this.prisma.feedbackSubmission.groupBy({

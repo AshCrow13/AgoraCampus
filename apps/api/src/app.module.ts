@@ -11,6 +11,7 @@ import { AssembliesModule } from './assemblies/assemblies.module';
 import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { type EnvConfig, validateEnv } from './config/env.schema';
+import { parseRedisConnection } from './config/redis-connection';
 import { DocumentsModule } from './documents/documents.module';
 import { ElectionsModule } from './elections/elections.module';
 import { FeedbackModule } from './feedback/feedback.module';
@@ -60,18 +61,9 @@ import { StorageModule } from './storage/storage.module';
     }),
     BullModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (configService: ConfigService<EnvConfig, true>) => {
-        const parsed = new URL(configService.get('REDIS_URL', { infer: true }));
-        return {
-          connection: {
-            host: parsed.hostname || 'localhost',
-            port: parsed.port ? Number(parsed.port) : 6379,
-            ...(parsed.username ? { username: decodeURIComponent(parsed.username) } : {}),
-            ...(parsed.password ? { password: decodeURIComponent(parsed.password) } : {}),
-            maxRetriesPerRequest: null,
-          },
-        };
-      },
+      useFactory: (configService: ConfigService<EnvConfig, true>) => ({
+        connection: parseRedisConnection(configService.get('REDIS_URL', { infer: true })),
+      }),
     }),
     PrismaModule,
     StorageModule,

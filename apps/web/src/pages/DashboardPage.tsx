@@ -293,11 +293,7 @@ export function DashboardPage() {
             detail={health?.checks.database}
             icon={Database}
           />
-          <ServiceStatusRow
-            label="Redis 7 (BullMQ / Socket.IO)"
-            detail={health?.checks.redis}
-            icon={Server}
-          />
+          <ServiceStatusRow label="Redis 7 (BullMQ)" detail={health?.checks.redis} icon={Server} />
         </CardContent>
       </Card>
     </div>

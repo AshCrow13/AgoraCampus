@@ -66,7 +66,7 @@ export class OrganizationsController {
     @Body() dto: UpdateOrganizationDto,
     @Req() req: Request,
   ): Promise<OrganizationDetail> {
-    return this.organizationsService.updateOrganization(organizationId, dto, user.id, req.ip);
+    return this.organizationsService.updateOrganization(organizationId, dto, user, req.ip);
   }
 
   @UseGuards(JwtAuthGuard, TenantGuard)

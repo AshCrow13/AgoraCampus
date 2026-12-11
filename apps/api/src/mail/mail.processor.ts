@@ -18,7 +18,10 @@ export class MailBroadcastProcessor extends WorkerHost {
       return;
     }
 
+    const maxAttempts = job.opts.attempts ?? 1;
+    const isFinalAttempt = job.attemptsMade + 1 >= maxAttempts;
+
     this.logger.log(`Processing mail broadcast ${job.data.broadcastId}`);
-    await this.mailService.processBroadcast(job.data.broadcastId);
+    await this.mailService.processBroadcast(job.data.broadcastId, { isFinalAttempt });
   }
 }

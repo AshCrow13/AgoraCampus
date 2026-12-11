@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -8,6 +9,7 @@ import type { CareerSummary, MemberItem, OrganizationDetail } from '@agora/share
 import { type Career, type Organization, Prisma } from '@prisma/client';
 
 import { AuditService } from '../audit/audit.service';
+import type { AuthenticatedUser } from '../common/auth/types';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
   CreateCareerDto,
@@ -117,9 +119,13 @@ export class OrganizationsService {
   async updateOrganization(
     organizationId: string,
     dto: UpdateOrganizationDto,
-    actorUserId?: string,
+    actor?: Pick<AuthenticatedUser, 'id' | 'isSuperAdmin'>,
     ipAddress?: string,
   ): Promise<OrganizationDetail> {
+    if (dto.isActive !== undefined && !actor?.isSuperAdmin) {
+      throw new ForbiddenException('Solo SUPER_ADMIN puede activar o desactivar una organización');
+    }
+
     await this.ensureOrganizationExists(organizationId);
 
     const updated = await this.prisma.organization.update({
@@ -149,7 +155,7 @@ export class OrganizationsService {
 
     await this.auditService.record({
       organizationId,
-      actorUserId: actorUserId ?? null,
+      actorUserId: actor?.id ?? null,
       action: 'ORGANIZATION_UPDATED',
       entityType: 'Organization',
       entityId: updated.id,

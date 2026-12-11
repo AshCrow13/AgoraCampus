@@ -49,7 +49,7 @@ async function bootstrap(): Promise<void> {
       .setDescription(
         'API SaaS multi-tenant para la gestión de Centros de Estudiantes universitarios',
       )
-      .setVersion('0.1.0')
+      .setVersion('0.2.0')
       .addBearerAuth()
       .addCookieAuth(REFRESH_TOKEN_COOKIE_NAME)
       .build();

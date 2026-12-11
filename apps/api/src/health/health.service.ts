@@ -29,7 +29,7 @@ export class HealthService {
     return {
       status: allUp ? 'ok' : 'degraded',
       service: 'agora-campus-api',
-      version: process.env.npm_package_version ?? '0.1.0',
+      version: process.env.npm_package_version ?? '0.2.0',
       environment: this.configService.get('NODE_ENV', { infer: true }),
       timestamp: new Date().toISOString(),
       uptimeSeconds: Math.floor(process.uptime()),

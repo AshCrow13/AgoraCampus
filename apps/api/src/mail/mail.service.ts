@@ -143,7 +143,12 @@ export class MailService {
     };
   }
 
-  async processBroadcast(broadcastId: string): Promise<void> {
+  async processBroadcast(
+    broadcastId: string,
+    options: { isFinalAttempt?: boolean } = {},
+  ): Promise<void> {
+    const isFinalAttempt = options.isFinalAttempt ?? true;
+
     const claimed = await this.prisma.mailBroadcast.updateMany({
       where: { id: broadcastId, status: 'QUEUED' },
       data: { status: 'PROCESSING' },
@@ -245,8 +250,40 @@ export class MailService {
         }
         cursorId = page[page.length - 1]?.id;
       }
+    } catch (error) {
+      if (sentCount === 0 && !isFinalAttempt) {
+        await this.prisma.mailBroadcast.update({
+          where: { id: broadcast.id },
+          data: { status: 'QUEUED' },
+        });
+      } else {
+        await this.prisma.mailBroadcast.update({
+          where: { id: broadcast.id },
+          data: {
+            status: 'FAILED',
+            totalRecipients,
+            sentCount,
+            failedCount,
+            completedAt: new Date(),
+          },
+        });
+      }
+      throw error;
     } finally {
       transporter.close?.();
+    }
+
+    if (sentCount === 0 && failedCount > 0 && !isFinalAttempt) {
+      await this.prisma.mailBroadcast.update({
+        where: { id: broadcast.id },
+        data: {
+          status: 'QUEUED',
+          totalRecipients,
+          sentCount: 0,
+          failedCount,
+        },
+      });
+      throw new Error(`All ${failedCount} emails failed in broadcast ${broadcast.id}; retrying`);
     }
 
     await this.prisma.mailBroadcast.update({

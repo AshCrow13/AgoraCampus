@@ -129,10 +129,11 @@ export class AuthController {
     const apiPrefix = this.configService.get('API_PREFIX', { infer: true }).replace(/^\/+/, '');
     const domain = this.configService.get('COOKIE_DOMAIN', { infer: true });
     const secure = this.configService.get('COOKIE_SECURE', { infer: true });
+    const sameSite = this.configService.get('COOKIE_SAME_SITE', { infer: true });
 
     const options: CookieOptions = {
       httpOnly: true,
-      sameSite: 'lax',
+      sameSite,
       secure,
       path: `/${apiPrefix}/auth`,
     };

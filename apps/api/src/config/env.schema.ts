@@ -43,7 +43,9 @@ export const envSchema = z
     JWT_REFRESH_EXPIRES_IN: z.string().trim().min(2).default('7d'),
     COOKIE_DOMAIN: optionalNonEmptyString,
     COOKIE_SECURE: booleanFromEnv(false),
+    COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
     DEMO_MODE: booleanFromEnv(true),
+    ALLOW_SHOWCASE_DEMO: booleanFromEnv(false),
     SWAGGER_ENABLED: optionalBooleanFromEnv,
     S3_ENDPOINT: z.string().trim().min(1).default('http://localhost:9000'),
     S3_REGION: z.string().trim().min(1).default('us-east-1'),
@@ -60,11 +62,20 @@ export const envSchema = z
   })
   .transform((env) => ({
     ...env,
-    // Never expose demo shortcuts in production regardless of env flag.
-    DEMO_MODE: env.NODE_ENV === 'production' ? false : env.DEMO_MODE,
+    // Never expose demo shortcuts in production unless ALLOW_SHOWCASE_DEMO=true is explicitly set.
+    DEMO_MODE:
+      env.NODE_ENV === 'production' ? env.DEMO_MODE && env.ALLOW_SHOWCASE_DEMO : env.DEMO_MODE,
     SWAGGER_ENABLED: env.SWAGGER_ENABLED ?? env.NODE_ENV !== 'production',
   }))
   .superRefine((env, ctx) => {
+    if (env.COOKIE_SAME_SITE === 'none' && !env.COOKIE_SECURE) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['COOKIE_SAME_SITE'],
+        message: 'COOKIE_SECURE must be true when COOKIE_SAME_SITE is none',
+      });
+    }
+
     if (env.NODE_ENV !== 'production') {
       return;
     }

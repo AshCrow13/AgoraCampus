@@ -16,7 +16,7 @@ Los Centros de Estudiantes universitarios requieren procesos electorales digital
 
 1. **Separación relacional y temporal entre `VotingReceipt` y `Ballot`:**
    - Al votar, en una única transacción PostgreSQL (`prisma.$transaction`), se verifica la ventana electoral, la pertenencia de `optionId` al `electionId` + `organizationId`, y la ausencia de voto previo (`@@unique([electionId, membershipId])`).
-   - Se inserta `VotingReceipt` (con `membershipId` y `receiptCode` único `AG-XXXX-XXXX-XXXX`) y se inserta `Ballot` únicamente con `{ organizationId, electionId, optionId }`, **sin** `userId`, `membershipId`, `receiptId` ni timestamp de emisión.
+   - Se inserta `VotingReceipt` (con `membershipId` y `receiptCode` único `AG-XXXX-XXXX-XXXX`) y se inserta `Ballot` únicamente con `{ id: uuid(), organizationId, electionId, optionId }`, **sin** `userId`, `membershipId`, `receiptId` ni timestamp de emisión. El uso de UUIDv4 aleatorio (`@default(uuid())`) en lugar de `cuid()` evita que la clave primaria filtre orden temporal por prefijo de timestamp.
 
 2. **Cierre automático mediante BullMQ Delayed Jobs:**
    - Al abrir una elección (`POST .../open`), se calcula `delay = max(0, endsAt - now)` y se encola el job `close-election` en la cola Redis `elections` con `jobId: close-election-${electionId}`.
@@ -37,6 +37,7 @@ Los Centros de Estudiantes universitarios requieren procesos electorales digital
 ### Negativas / Riesgos
 
 - Si Redis perdiera sus datos antes de ejecutar un delayed job, la elección seguiría con `status = OPEN` pasada su `endsAt`; en ese caso `castVote` ya bloquea votos fuera de ventana (`now >= endsAt`) y `ORG_ADMIN` puede ejecutar el cierre manual idempotente.
+- **Límites del modelo de amenaza a nivel de infraestructura:** La separación lógica entre `VotingReceipt` y `Ballot` protege contra consultas SQL, logs y correlación por clave primaria, pero un DBA con acceso privilegiado en tiempo real a WAL/logs de PostgreSQL o al orden físico de tuplas (`ctid`) queda fuera del alcance del modelo estándar (requeriría cifrado homomórfico o mixnets).
 
 ## Alternativas consideradas
 
