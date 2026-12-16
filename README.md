@@ -14,12 +14,9 @@ Plataforma SaaS multi-tenant para la gestión integral de **Centros de Estudiant
 
 > **Demo local en 1 clic:** levanta el stack completo con Docker Compose (`docker compose up -d --build`) y accede al instante con **6 cuentas precargadas** por rol (`SUPER_ADMIN`, `ORG_ADMIN`, `VOCALIA`, `STUDENT`). _(Al desplegar en un entorno showcase público, reemplaza esta línea con la URL pública y habilita `DEMO_MODE=true` + `ALLOW_SHOWCASE_DEMO=true`.)_
 
-Vistas recomendadas para capturas/GIFs de presentación:
-
-1. **Acceso rápido multi-tenant y RBAC** (`/login`) — cambio instantáneo entre 2 CEE y `SUPER_ADMIN`.
-2. **Dashboard analítico** (`/app`) — KPIs, gráficos `Recharts` y estado en vivo de PostgreSQL y Redis.
-3. **Urna de voto secreto y Acta PDF** (`/app/elections/:id`) — emisión de voto, verificación de comprobante y descarga de acta `SHA-256`.
-4. **Proyector QR dinámico y quórum en vivo** (`/app/assemblies/:id`) — rotación HMAC-SHA256 y barra de quórum por `Socket.IO`.
+| Dashboard Analítico Multi-Tenant | Escrutinio y Verificación de Voto | Asamblea con QR Dinámico y Quórum |
+| :---: | :---: | :---: |
+| ![Dashboard Analítico](docs/screenshots/dashboard.png) | ![Escrutinio y Voto Secreto](docs/screenshots/elections.png) | ![Asamblea QR Dinámico y Quórum](docs/screenshots/assemblies.png) |
 
 ## Arquitectura General
 
