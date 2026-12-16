@@ -6,10 +6,15 @@ export const hexColorSchema = z
   .string()
   .regex(/^#[0-9a-fA-F]{6}$/, 'Debe ser un color hexadecimal válido (#RRGGBB)');
 
+export const httpUrlSchema = z
+  .string()
+  .url()
+  .refine((val) => /^https?:\/\//i.test(val), 'La URL debe usar protocolo http o https');
+
 export const organizationBrandingSchema = z.object({
   primaryColor: hexColorSchema,
   secondaryColor: hexColorSchema,
-  logoUrl: z.string().url().nullable().optional(),
+  logoUrl: httpUrlSchema.nullable().optional(),
 });
 export type OrganizationBranding = z.infer<typeof organizationBrandingSchema>;
 
@@ -60,7 +65,7 @@ export const createOrganizationSchema = z.object({
   identifierLabel: z.string().trim().min(1).max(32).default('RUT'),
   primaryColor: hexColorSchema.default('#1e3a8a'),
   secondaryColor: hexColorSchema.default('#0f766e'),
-  logoUrl: z.string().url().nullable().optional(),
+  logoUrl: httpUrlSchema.nullable().optional(),
 });
 export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>;
 

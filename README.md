@@ -12,7 +12,7 @@ Plataforma SaaS multi-tenant para la gestión integral de **Centros de Estudiant
 
 ## Demo y Recorrido Visual
 
-> **Demo en vivo:** _(agrega aquí la URL de tu despliegue público cuando lo publiques; activa `DEMO_MODE=true` y `ALLOW_SHOWCASE_DEMO=true` solo en ese entorno showcase para habilitar el acceso rápido por roles)_.
+> **Demo local en 1 clic:** levanta el stack completo con Docker Compose (`docker compose up -d --build`) y accede al instante con **6 cuentas precargadas** por rol (`SUPER_ADMIN`, `ORG_ADMIN`, `VOCALIA`, `STUDENT`). _(Al desplegar en un entorno showcase público, reemplaza esta línea con la URL pública y habilita `DEMO_MODE=true` + `ALLOW_SHOWCASE_DEMO=true`.)_
 
 Vistas recomendadas para capturas/GIFs de presentación:
 

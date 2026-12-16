@@ -72,5 +72,5 @@ pnpm db:seed
 ## 6. Verificación post-despliegue
 
 1. `curl -f https://<tu-api>/api/v1/health` responde `{"status":"ok", ...}` con `database: up` y `redis: up`.
-2. Iniciar sesión desde el frontend verifica emisión de `accessToken` + cookie `HttpOnly` `Secure` y carga de analíticas (`/dashboard` -> `/api/v1/organizations/:id/analytics`).
+2. Iniciar sesión desde el frontend verifica emisión de `accessToken` + cookie `HttpOnly` `Secure` y carga de analíticas (`/app` -> `/api/v1/organizations/:id/analytics`).
 3. Probar subida documental S3/R2 + descarga por presigned URL y emisión de correo de prueba.

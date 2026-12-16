@@ -68,7 +68,7 @@ export class CreateOrganizationDto implements CreateOrganizationInput {
 
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
-  @IsUrl()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
   logoUrl?: string | null;
 }
 
@@ -117,7 +117,7 @@ export class UpdateOrganizationDto implements UpdateOrganizationInput {
 
   @ApiPropertyOptional({ nullable: true })
   @IsOptional()
-  @IsUrl()
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
   logoUrl?: string | null;
 
   @ApiPropertyOptional()

@@ -97,6 +97,12 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-md"
+      >
+        Saltar al contenido principal
+      </a>
       <div className="h-1.5 w-full" style={{ backgroundColor: accentColor }} />
 
       <div className="flex items-center justify-between border-b bg-card px-4 py-3 lg:hidden">
@@ -146,10 +152,14 @@ export function AppLayout() {
 
             {tenantOptions.length > 0 && (
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">
+                <label
+                  htmlFor="tenant-selector"
+                  className="text-xs font-medium text-muted-foreground"
+                >
                   Centro de Estudiantes activo
                 </label>
                 <Select
+                  id="tenant-selector"
                   value={activeOrgId ?? ''}
                   onChange={(e) => handleTenantChange(e.target.value || null)}
                   aria-label="Seleccionar Centro de Estudiantes"
@@ -276,7 +286,7 @@ export function AppLayout() {
           </div>
         </aside>
 
-        <main className="p-4 sm:p-6 lg:p-8">
+        <main id="main-content" className="p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>
