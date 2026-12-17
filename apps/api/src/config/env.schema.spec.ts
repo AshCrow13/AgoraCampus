@@ -80,4 +80,39 @@ describe('validateEnv', () => {
     expect(showcaseEnv.DEMO_MODE).toBe(true);
     expect(showcaseEnv.ALLOW_SHOWCASE_DEMO).toBe(true);
   });
+
+  it('rejects .env.example placeholder secrets and matching JWT secrets in production', () => {
+    expect(() =>
+      validateEnv({
+        NODE_ENV: 'production',
+        JWT_ACCESS_SECRET: 'change-me-access-secret-min-32-chars',
+        JWT_REFRESH_SECRET: 'prod-refresh-secret-very-secure-123456',
+        S3_ACCESS_KEY: 'prod-s3-key',
+        S3_SECRET_KEY: 'prod-s3-secret',
+        COOKIE_SECURE: 'true',
+      }),
+    ).toThrow(/JWT_ACCESS_SECRET/);
+
+    expect(() =>
+      validateEnv({
+        NODE_ENV: 'production',
+        JWT_ACCESS_SECRET: 'prod-access-secret-very-secure-123456',
+        JWT_REFRESH_SECRET: 'DEV-custom-refresh-secret-min-32-chars',
+        S3_ACCESS_KEY: 'prod-s3-key',
+        S3_SECRET_KEY: 'prod-s3-secret',
+        COOKIE_SECURE: 'true',
+      }),
+    ).toThrow(/JWT_REFRESH_SECRET/);
+
+    expect(() =>
+      validateEnv({
+        NODE_ENV: 'production',
+        JWT_ACCESS_SECRET: 'prod-identical-secret-very-secure-1234',
+        JWT_REFRESH_SECRET: 'prod-identical-secret-very-secure-1234',
+        S3_ACCESS_KEY: 'prod-s3-key',
+        S3_SECRET_KEY: 'prod-s3-secret',
+        COOKIE_SECURE: 'true',
+      }),
+    ).toThrow(/JWT_REFRESH_SECRET must be different from JWT_ACCESS_SECRET in production/);
+  });
 });

@@ -10,12 +10,12 @@
     "test": "jest",
     "test:e2e": "jest --config ./jest-e2e.config.js --runInBand --forceExit",
     "test:cov": "jest --coverage",
-    "prisma:generate": "prisma generate",
-    "prisma:validate": "prisma validate",
-    "prisma:migrate": "prisma migrate dev",
-    "prisma:deploy": "prisma migrate deploy",
-    "prisma:seed": "ts-node prisma/seed.ts",
-    "prisma:studio": "prisma studio"
+    "prisma:generate": "node scripts/run-with-root-env.mjs prisma generate",
+    "prisma:validate": "node scripts/run-with-root-env.mjs prisma validate",
+    "prisma:migrate": "node scripts/run-with-root-env.mjs prisma migrate dev",
+    "prisma:deploy": "node scripts/run-with-root-env.mjs prisma migrate deploy",
+    "prisma:seed": "node scripts/run-with-root-env.mjs ts-node prisma/seed.ts",
+    "prisma:studio": "node scripts/run-with-root-env.mjs prisma studio"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

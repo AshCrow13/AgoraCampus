@@ -14,7 +14,7 @@ Plataforma SaaS multi-tenant para la gestión integral de **Centros de Estudiant
 
 ## Demo y Recorrido Visual
 
-> **Demo local en 1 clic:** levanta el stack completo con Docker Compose (`docker compose up -d --build`) y accede al instante con **6 cuentas precargadas** por rol (`SUPER_ADMIN`, `ORG_ADMIN`, `VOCALIA`, `STUDENT`). _(Al desplegar en un entorno showcase público, reemplaza esta línea con la URL pública y habilita `DEMO_MODE=true` + `ALLOW_SHOWCASE_DEMO=true`.)_
+> **Demo local rápido:** levanta la infraestructura base con Docker Compose (`docker compose up -d`, que inicia PostgreSQL, Redis, MinIO y Mailpit), ejecuta migraciones/seed e inicia `api` + `web` con `pnpm dev` (o despliega el stack completo en contenedores con `docker-compose.prod.yml`) para acceder con **6 cuentas precargadas** por rol (`SUPER_ADMIN`, `ORG_ADMIN`, `VOCALIA`, `STUDENT`). _(Al desplegar en un entorno showcase público, reemplaza esta línea con la URL pública y habilita `DEMO_MODE=true` + `ALLOW_SHOWCASE_DEMO=true`.)_
 
 |            Dashboard Analítico Multi-Tenant            |              Escrutinio y Verificación de Voto               |                 Asamblea con QR Dinámico y Quórum                 |
 | :----------------------------------------------------: | :----------------------------------------------------------: | :---------------------------------------------------------------: |
@@ -40,7 +40,7 @@ flowchart LR
 | **Monorepo**                       | `pnpm` workspaces + TypeScript `strict` + ESLint 9 + Prettier                                                   |
 | **Backend (`apps/api`)**           | NestJS 11, Prisma 6, PostgreSQL 16, BullMQ/Redis 7, Socket.IO, Swagger/OpenAPI, Pino, Helmet, Throttler         |
 | **Frontend (`apps/web`)**          | React 19, Vite 6, Tailwind CSS v4, shadcn/ui, TanStack Query, React Hook Form + Zod, Recharts, Socket.IO Client |
-| **Compartido (`packages/shared`)** | Esquemas Zod, enums de roles (`ORG_ADMIN`, `VOCALIA`, `STUDENT`) y contratos API (`ESM` + `CJS`)                |
+| **Compartido (`packages/shared`)** | Esquemas Zod, enums de roles (`SUPER_ADMIN`, `ORG_ADMIN`, `VOCALIA`, `STUDENT`) y contratos API (`ESM` + `CJS`) |
 | **Infraestructura Local**          | Docker Compose: PostgreSQL 16, Redis 7, MinIO (S3) y Mailpit (SMTP)                                             |
 | **CI/CD**                          | GitHub Actions (`build`, `prisma validate`, `lint`, `typecheck`, `test`)                                        |
 

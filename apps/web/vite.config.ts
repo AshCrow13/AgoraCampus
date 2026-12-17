@@ -24,6 +24,8 @@ export default defineConfig({
           'vendor-socket': ['socket.io-client'],
           'vendor-qr': ['qrcode.react'],
           'vendor-charts': ['recharts'],
+          'vendor-forms': ['react-hook-form', '@hookform/resolvers', 'zod'],
+          'vendor-icons': ['lucide-react'],
         },
       },
     },

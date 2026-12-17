@@ -23,6 +23,16 @@ const optionalBooleanFromEnv = z.preprocess((value) => {
   return undefined;
 }, z.boolean().optional());
 
+function isPlaceholderSecret(secret: string): boolean {
+  const normalized = secret.trim().toLowerCase();
+  return (
+    secret === DEV_JWT_ACCESS_SECRET ||
+    secret === DEV_JWT_REFRESH_SECRET ||
+    normalized.startsWith('change-me') ||
+    normalized.startsWith('dev-')
+  );
+}
+
 export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -80,19 +90,27 @@ export const envSchema = z
       return;
     }
 
-    if (env.JWT_ACCESS_SECRET === DEV_JWT_ACCESS_SECRET) {
+    if (isPlaceholderSecret(env.JWT_ACCESS_SECRET)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['JWT_ACCESS_SECRET'],
-        message: 'Must not use default development secret in production',
+        message: 'Must not use default or placeholder development secret in production',
       });
     }
 
-    if (env.JWT_REFRESH_SECRET === DEV_JWT_REFRESH_SECRET) {
+    if (isPlaceholderSecret(env.JWT_REFRESH_SECRET)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['JWT_REFRESH_SECRET'],
-        message: 'Must not use default development secret in production',
+        message: 'Must not use default or placeholder development secret in production',
+      });
+    }
+
+    if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_REFRESH_SECRET'],
+        message: 'JWT_REFRESH_SECRET must be different from JWT_ACCESS_SECRET in production',
       });
     }
 
