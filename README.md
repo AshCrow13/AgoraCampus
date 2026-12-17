@@ -1,5 +1,7 @@
 # Agora Campus
 
+**Idioma / Language:** **Español** | [English](README.en.md)
+
 Plataforma SaaS multi-tenant para la gestión integral de **Centros de Estudiantes universitarios (CEE)** — evolución y re-arquitectura individual enfocada en seguridad, auditabilidad, tiempo real y escalabilidad operativa.
 
 ## Capacidades Destacadas
@@ -14,8 +16,8 @@ Plataforma SaaS multi-tenant para la gestión integral de **Centros de Estudiant
 
 > **Demo local en 1 clic:** levanta el stack completo con Docker Compose (`docker compose up -d --build`) y accede al instante con **6 cuentas precargadas** por rol (`SUPER_ADMIN`, `ORG_ADMIN`, `VOCALIA`, `STUDENT`). _(Al desplegar en un entorno showcase público, reemplaza esta línea con la URL pública y habilita `DEMO_MODE=true` + `ALLOW_SHOWCASE_DEMO=true`.)_
 
-| Dashboard Analítico Multi-Tenant | Escrutinio y Verificación de Voto | Asamblea con QR Dinámico y Quórum |
-| :---: | :---: | :---: |
+|            Dashboard Analítico Multi-Tenant            |              Escrutinio y Verificación de Voto               |                 Asamblea con QR Dinámico y Quórum                 |
+| :----------------------------------------------------: | :----------------------------------------------------------: | :---------------------------------------------------------------: |
 | ![Dashboard Analítico](docs/screenshots/dashboard.png) | ![Escrutinio y Voto Secreto](docs/screenshots/elections.png) | ![Asamblea QR Dinámico y Quórum](docs/screenshots/assemblies.png) |
 
 ## Arquitectura General
